@@ -481,7 +481,7 @@ public partial class MainWindow : Window
     private void OpenGmailReader(GmailItem item)
     {
         var reader = new ReaderWindow(_app, item);
-        reader.StateChanged += ReloadViewsFromCache;
+        reader.ItemStateChanged += ReloadViewsFromCache;
         reader.Show();
         reader.Activate();
     }
@@ -489,7 +489,7 @@ public partial class MainWindow : Window
     private void OpenEOfficeReader(EOfficeItem item)
     {
         var reader = new ReaderWindow(_app, item);
-        reader.StateChanged += ReloadViewsFromCache;
+        reader.ItemStateChanged += ReloadViewsFromCache;
         reader.Show();
         reader.Activate();
     }

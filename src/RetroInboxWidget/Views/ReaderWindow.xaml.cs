@@ -16,7 +16,7 @@ public partial class ReaderWindow : Window
     private bool _preferPlainText;
     private bool _webViewReady;
 
-    public event Action? StateChanged;
+    public event Action? ItemStateChanged;
 
     public ReaderWindow(App app, GmailItem item)
     {
@@ -163,7 +163,7 @@ public partial class ReaderWindow : Window
                 StatusText.Text = _eOfficeItem.IsRead ? "Marked read locally." : "Marked unread locally.";
             }
 
-            StateChanged?.Invoke();
+            ItemStateChanged?.Invoke();
         }
         finally
         {
@@ -200,7 +200,7 @@ public partial class ReaderWindow : Window
         _app.ConfigService.AddSenderPriorityOverride(_gmailItem.SenderEmail);
         _app.ReloadFilters();
         StatusText.Text = $"Added {_gmailItem.SenderEmail} to priority senders.";
-        StateChanged?.Invoke();
+        ItemStateChanged?.Invoke();
     }
 
     private void IgnoreSenderButton_Click(object sender, RoutedEventArgs e)
@@ -210,7 +210,7 @@ public partial class ReaderWindow : Window
         _app.Cache.DeleteGmailBySender(_gmailItem.SenderEmail);
         _app.ReloadFilters();
         StatusText.Text = $"Ignored {_gmailItem.SenderEmail}.";
-        StateChanged?.Invoke();
+        ItemStateChanged?.Invoke();
     }
 
     private void ShowOverlay(string text)

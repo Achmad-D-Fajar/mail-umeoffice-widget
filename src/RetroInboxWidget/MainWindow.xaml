@@ -27,7 +27,7 @@
                     <wv2:WebView2 x:Name="BackgroundEOfficeWebView"
                                   Width="1"
                                   Height="1"
-                                  Opacity="0"
+                                  Visibility="Hidden"
                                   IsHitTestVisible="False"
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Top"

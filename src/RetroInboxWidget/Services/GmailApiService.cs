@@ -279,7 +279,7 @@ public sealed class GmailApiService : IMailSource
         };
     }
 
-    private static GmailRawMessage MapToRawMessage(Message msg, GmailAccountConfig account, string accountEmail)
+    private static GmailRawMessage MapToRawMessage(Google.Apis.Gmail.v1.Data.Message msg, GmailAccountConfig account, string accountEmail)
     {
         var headers = msg.Payload?.Headers ?? Array.Empty<MessagePartHeader>();
         var fromHeader = GetHeader(headers, "From");

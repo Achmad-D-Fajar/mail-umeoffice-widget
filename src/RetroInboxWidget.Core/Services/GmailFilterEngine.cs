@@ -1,9 +1,16 @@
+using System.Text.RegularExpressions;
 using RetroInboxWidget.Core.Models;
 
 namespace RetroInboxWidget.Core.Services;
 
-public sealed class GmailFilterEngine
+public sealed partial class GmailFilterEngine
 {
+    [GeneratedRegex(@"(?:code|kode|otp|pin|passcode|verif\w*|confirm\w*|sudo|security|token)[^0-9]{0,24}\b(\d{3}[-\s]\d{3}|\d{4,8})\b|\b(\d{3}[-\s]\d{3}|\d{4,8})\b[^0-9]{0,24}(?:is your|adalah|verification|confirmation|otp|code|kode)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex ContextualCodeRegex();
+
+    [GeneratedRegex(@"\b(\d{6})\b", RegexOptions.Compiled)]
+    private static partial Regex SixDigitFallbackRegex();
+
     public FilterDecision Evaluate(GmailRawMessage message, FilterConfig config)
     {
         var senderEmail = ExtractEmail(message.SenderEmail, message.FromHeader);
@@ -11,10 +18,17 @@ public sealed class GmailFilterEngine
         var combinedText = $"{message.SenderName} {senderEmail} {message.Subject} {message.Snippet}".ToLowerInvariant();
         var isBulk = IsBulkMessage(message);
 
-        // 1. User explicit overrides always win.
+        // 1. User explicit ignore overrides always win.
         if (MatchesEmailOverride(senderEmail, senderDomain, config.AlwaysIgnoreSenders))
         {
             return FilterDecision.Skip("Ignored sender override");
+        }
+
+        // 2. Verification / confirmation / OTP codes are always kept and flagged so they can
+        //    live in their own Codes tab or stay combined in Unread/Read.
+        if (IsVerificationMessage(message, config))
+        {
+            return FilterDecision.Keep("Verification or confirmation code", isVerification: true);
         }
 
         if (MatchesEmailOverride(senderEmail, senderDomain, config.AlwaysImportantSenders))
@@ -69,6 +83,63 @@ public sealed class GmailFilterEngine
         // Personal 1-on-1 emails without bulk headers pass through.
         return FilterDecision.Keep(isCampus ? "Direct email" : "Primary direct email");
     }
+
+    public bool IsVerificationMessage(GmailRawMessage message, FilterConfig config)
+    {
+        if (config.VerificationKeywords.Count == 0)
+        {
+            return false;
+        }
+
+        var haystack = $"{message.Subject} {message.Snippet} {message.SenderName}".ToLowerInvariant();
+        return MatchesKeyword(haystack, config.VerificationKeywords);
+    }
+
+    public static string ExtractVerificationCode(string? subject, string? snippet, string? bodyPlain)
+    {
+        var candidates = new[]
+        {
+            subject ?? string.Empty,
+            snippet ?? string.Empty,
+            Truncate(bodyPlain, 1500)
+        };
+
+        foreach (var text in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+
+            var contextual = ContextualCodeRegex().Match(text);
+            if (contextual.Success)
+            {
+                var raw = !string.IsNullOrEmpty(contextual.Groups[1].Value)
+                    ? contextual.Groups[1].Value
+                    : contextual.Groups[2].Value;
+                var normalized = raw.Replace("-", string.Empty).Replace(" ", string.Empty);
+                if (!IsLikelyCalendarYear(normalized))
+                {
+                    return normalized;
+                }
+            }
+        }
+
+        foreach (var text in candidates.Take(2))
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var fallback = SixDigitFallbackRegex().Match(text);
+            if (fallback.Success)
+            {
+                return fallback.Groups[1].Value;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static bool IsLikelyCalendarYear(string digits) =>
+        digits.Length == 4 && int.TryParse(digits, out var n) && n >= 2015 && n <= 2039;
+
+    private static string Truncate(string? text, int maxLen) =>
+        string.IsNullOrEmpty(text) ? string.Empty : (text.Length <= maxLen ? text : text[..maxLen]);
 
     public static string ExtractEmail(string senderEmail, string fromHeader)
     {

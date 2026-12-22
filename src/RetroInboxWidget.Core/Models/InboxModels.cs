@@ -30,6 +30,8 @@ public sealed class GmailItem
     public string WebUrl { get; set; } = string.Empty;
     public bool HasAttachments { get; set; }
     public string MatchedRule { get; set; } = string.Empty;
+    public bool IsVerification { get; set; }
+    public string ExtractedCode { get; set; } = string.Empty;
 }
 
 public sealed class GmailRawMessage
@@ -60,10 +62,14 @@ public sealed class GmailRawMessage
 public sealed class FilterDecision
 {
     public bool IsImportant { get; init; }
+    public bool IsVerification { get; init; }
     public string Reason { get; init; } = string.Empty;
 
-    public static FilterDecision Keep(string reason) => new() { IsImportant = true, Reason = reason };
-    public static FilterDecision Skip(string reason) => new() { IsImportant = false, Reason = reason };
+    public static FilterDecision Keep(string reason, bool isVerification = false) =>
+        new() { IsImportant = true, IsVerification = isVerification, Reason = reason };
+
+    public static FilterDecision Skip(string reason) =>
+        new() { IsImportant = false, IsVerification = false, Reason = reason };
 }
 
 public sealed class EOfficeItem
@@ -108,6 +114,11 @@ public sealed class AppConfig
     public double WindowTop { get; set; } = 80;
     public double WindowWidth { get; set; } = 460;
     public double WindowHeight { get; set; } = 640;
+    public bool SeparateVerificationTab { get; set; } = true;
+    public bool SplitViewEnabled { get; set; }
+    public double SinglePaneWidth { get; set; } = 460;
+    public double SplitPaneWidth { get; set; } = 880;
+    public string SelectedGmailAccountKey { get; set; } = string.Empty;
     public List<GmailAccountConfig> GmailAccounts { get; set; } = new();
 }
 
@@ -134,6 +145,7 @@ public sealed class FilterConfig
     public List<string> AlwaysIgnoreSenders { get; set; } = new();
     public AccountFilterRule Campus { get; set; } = new();
     public AccountFilterRule Personal { get; set; } = new();
+    public List<string> VerificationKeywords { get; set; } = new();
     public List<EOfficeCategoryRule> EOfficeCategories { get; set; } = new();
     public List<string> NotifyEOfficeCategories { get; set; } = new();
 }

@@ -76,6 +76,21 @@ public class GmailFilterEngineTests
         Assert.True(rescued.IsImportant);
     }
 
+    [Theory]
+    [InlineData("campus", "GitHub <noreply@github.com>", "Your GitHub sudo verification code: 482910", "482910")]
+    [InlineData("personal", "Figma <no-reply@figma.com>", "Your confirmation code is 731-904", "731904")]
+    [InlineData("personal", "Bank <info@bank.example>", "Kode OTP login Anda 905312 berlaku 5 menit", "905312")]
+    [InlineData("campus", "Portal <no-reply@portal.example>", "Verify your email for account 2026", "")]
+    public void VerificationMessages_AreDetectedAndCodeExtracted(string accountType, string from, string subject, string expectedCode)
+    {
+        var decision = _engine.Evaluate(MakeMessage(accountType, from, subject), _config);
+        Assert.True(decision.IsImportant);
+        Assert.True(decision.IsVerification);
+
+        var code = GmailFilterEngine.ExtractVerificationCode(subject, subject, string.Empty);
+        Assert.Equal(expectedCode, code);
+    }
+
     private static GmailRawMessage MakeMessage(string accountType, string from, string subject, string listUnsubscribe = "")
     {
         var email = GmailFilterEngine.ExtractEmail(string.Empty, from);

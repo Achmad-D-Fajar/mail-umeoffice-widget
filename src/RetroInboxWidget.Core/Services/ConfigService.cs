@@ -59,6 +59,8 @@ public sealed class ConfigService
             cfg.GmailRefreshMinutes = Math.Clamp(cfg.GmailRefreshMinutes, 1, 120);
             cfg.EOfficeRefreshMinutes = Math.Clamp(cfg.EOfficeRefreshMinutes, 5, 240);
             cfg.EOfficeCachedPages = Math.Clamp(cfg.EOfficeCachedPages, 1, 10);
+            cfg.SinglePaneWidth = Math.Clamp(cfg.SinglePaneWidth <= 0 ? cfg.WindowWidth : cfg.SinglePaneWidth, 360, 1400);
+            cfg.SplitPaneWidth = Math.Clamp(cfg.SplitPaneWidth <= 0 ? 880 : cfg.SplitPaneWidth, 720, 1800);
             return cfg;
         }
         catch
@@ -160,7 +162,12 @@ public sealed class ConfigService
         try
         {
             var json = File.ReadAllText(Paths.FiltersPath);
-            return JsonSerializer.Deserialize<FilterConfig>(json, JsonOptions) ?? CreateDefaultFilters();
+            var loaded = JsonSerializer.Deserialize<FilterConfig>(json, JsonOptions) ?? CreateDefaultFilters();
+            if (loaded.VerificationKeywords.Count == 0)
+            {
+                loaded.VerificationKeywords = CreateDefaultFilters().VerificationKeywords;
+            }
+            return loaded;
         }
         catch
         {
@@ -308,6 +315,30 @@ public sealed class ConfigService
     {
         AlwaysImportantSenders = [],
         AlwaysIgnoreSenders = [],
+        VerificationKeywords =
+        [
+            "verification code",
+            "confirmation code",
+            "kode verifikasi",
+            "kode konfirmasi",
+            "kode otp",
+            "otp",
+            "one-time password",
+            "one-time code",
+            "passcode",
+            "security code",
+            "sign-in code",
+            "login code",
+            "auth code",
+            "2fa",
+            "two-factor",
+            "sudo verification",
+            "verify your email",
+            "confirm your email",
+            "device verification",
+            "reset your password",
+            "password reset"
+        ],
         Campus = new AccountFilterRule
         {
             IncludeDomains = ["um.ac.id", "students.um.ac.id", "classroom.google.com"],

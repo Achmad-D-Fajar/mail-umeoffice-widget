@@ -57,6 +57,8 @@ public sealed class CacheRepository
                 web_url TEXT NOT NULL,
                 has_attachments INTEGER NOT NULL,
                 matched_rule TEXT NOT NULL,
+                is_verification INTEGER NOT NULL DEFAULT 0,
+                extracted_code TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY (account_key, message_id)
             );
 
@@ -86,6 +88,36 @@ public sealed class CacheRepository
             CREATE INDEX IF NOT EXISTS idx_eoffice_date ON eoffice_items (parsed_date_utc DESC, fetched_at_utc DESC);
             """;
         cmd.ExecuteNonQuery();
+
+        EnsureGmailVerificationColumns(conn);
+    }
+
+    private static void EnsureGmailVerificationColumns(SqliteConnection conn)
+    {
+        var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var pragma = conn.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA table_info(gmail_items);";
+            using var reader = pragma.ExecuteReader();
+            while (reader.Read())
+            {
+                cols.Add(reader.GetString(1));
+            }
+        }
+
+        if (!cols.Contains("is_verification"))
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE gmail_items ADD COLUMN is_verification INTEGER NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+        }
+
+        if (!cols.Contains("extracted_code"))
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE gmail_items ADD COLUMN extracted_code TEXT NOT NULL DEFAULT '';";
+            alter.ExecuteNonQuery();
+        }
     }
 
     public IReadOnlyList<GmailItem> ReplaceGmailAccountItems(string accountKey, IEnumerable<GmailItem> items)
@@ -122,11 +154,13 @@ public sealed class CacheRepository
                 INSERT INTO gmail_items (
                     account_key, message_id, thread_id, account_email, source_badge, account_type,
                     sender_name, sender_email, subject, snippet, body_html, body_plain,
-                    received_at_utc, is_unread, web_url, has_attachments, matched_rule
+                    received_at_utc, is_unread, web_url, has_attachments, matched_rule,
+                    is_verification, extracted_code
                 ) VALUES (
                     $account_key, $message_id, $thread_id, $account_email, $source_badge, $account_type,
                     $sender_name, $sender_email, $subject, $snippet, $body_html, $body_plain,
-                    $received_at_utc, $is_unread, $web_url, $has_attachments, $matched_rule
+                    $received_at_utc, $is_unread, $web_url, $has_attachments, $matched_rule,
+                    $is_verification, $extracted_code
                 );
                 """;
 
@@ -147,6 +181,8 @@ public sealed class CacheRepository
             var pWebUrl = insertCmd.Parameters.Add("$web_url", SqliteType.Text);
             var pAttach = insertCmd.Parameters.Add("$has_attachments", SqliteType.Integer);
             var pRule = insertCmd.Parameters.Add("$matched_rule", SqliteType.Text);
+            var pVerif = insertCmd.Parameters.Add("$is_verification", SqliteType.Integer);
+            var pCode = insertCmd.Parameters.Add("$extracted_code", SqliteType.Text);
 
             foreach (var item in items)
             {
@@ -167,6 +203,8 @@ public sealed class CacheRepository
                 pWebUrl.Value = item.WebUrl;
                 pAttach.Value = item.HasAttachments ? 1 : 0;
                 pRule.Value = item.MatchedRule;
+                pVerif.Value = item.IsVerification ? 1 : 0;
+                pCode.Value = item.ExtractedCode ?? string.Empty;
                 insertCmd.ExecuteNonQuery();
 
                 if (item.IsUnread && !existingIds.Contains(item.MessageId))
@@ -180,22 +218,72 @@ public sealed class CacheRepository
         return newlyAdded;
     }
 
-    public IReadOnlyList<GmailItem> GetGmailItems(bool unreadOnly, int limit = 200)
+    public IReadOnlyList<GmailItem> GetGmailItems(
+        bool unreadOnly,
+        string? accountKey = null,
+        bool excludeVerification = false,
+        int limit = 200)
     {
         using var conn = Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
+        var clauses = new List<string> { "is_unread = $is_unread" };
+        cmd.Parameters.AddWithValue("$is_unread", unreadOnly ? 1 : 0);
+
+        if (!string.IsNullOrWhiteSpace(accountKey))
+        {
+            clauses.Add("account_key = $account_key");
+            cmd.Parameters.AddWithValue("$account_key", accountKey);
+        }
+
+        if (excludeVerification)
+        {
+            clauses.Add("is_verification = 0");
+        }
+
+        cmd.CommandText = $"""
             SELECT account_key, message_id, thread_id, account_email, source_badge, account_type,
                    sender_name, sender_email, subject, snippet, body_html, body_plain,
-                   received_at_utc, is_unread, web_url, has_attachments, matched_rule
+                   received_at_utc, is_unread, web_url, has_attachments, matched_rule,
+                   is_verification, extracted_code
             FROM gmail_items
-            WHERE is_unread = $is_unread
+            WHERE {string.Join(" AND ", clauses)}
             ORDER BY received_at_utc DESC
             LIMIT $limit;
             """;
-        cmd.Parameters.AddWithValue("$is_unread", unreadOnly ? 1 : 0);
         cmd.Parameters.AddWithValue("$limit", limit);
 
+        return ReadGmailItems(cmd);
+    }
+
+    public IReadOnlyList<GmailItem> GetVerificationGmailItems(string? accountKey = null, int limit = 200)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        var clauses = new List<string> { "is_verification = 1" };
+
+        if (!string.IsNullOrWhiteSpace(accountKey))
+        {
+            clauses.Add("account_key = $account_key");
+            cmd.Parameters.AddWithValue("$account_key", accountKey);
+        }
+
+        cmd.CommandText = $"""
+            SELECT account_key, message_id, thread_id, account_email, source_badge, account_type,
+                   sender_name, sender_email, subject, snippet, body_html, body_plain,
+                   received_at_utc, is_unread, web_url, has_attachments, matched_rule,
+                   is_verification, extracted_code
+            FROM gmail_items
+            WHERE {string.Join(" AND ", clauses)}
+            ORDER BY received_at_utc DESC
+            LIMIT $limit;
+            """;
+        cmd.Parameters.AddWithValue("$limit", limit);
+
+        return ReadGmailItems(cmd);
+    }
+
+    private static List<GmailItem> ReadGmailItems(SqliteCommand cmd)
+    {
         var list = new List<GmailItem>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -218,19 +306,110 @@ public sealed class CacheRepository
                 IsUnread = reader.GetInt64(13) != 0,
                 WebUrl = reader.GetString(14),
                 HasAttachments = reader.GetInt64(15) != 0,
-                MatchedRule = reader.GetString(16)
+                MatchedRule = reader.GetString(16),
+                IsVerification = reader.GetInt64(17) != 0,
+                ExtractedCode = reader.GetString(18)
             });
         }
 
         return list;
     }
 
-    public int GetGmailUnreadCount()
+    public int GetGmailUnreadCount(string? accountKey = null, bool excludeVerification = false)
     {
         using var conn = Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM gmail_items WHERE is_unread = 1;";
+        var clauses = new List<string> { "is_unread = 1" };
+
+        if (!string.IsNullOrWhiteSpace(accountKey))
+        {
+            clauses.Add("account_key = $account_key");
+            cmd.Parameters.AddWithValue("$account_key", accountKey);
+        }
+
+        if (excludeVerification)
+        {
+            clauses.Add("is_verification = 0");
+        }
+
+        cmd.CommandText = $"SELECT COUNT(*) FROM gmail_items WHERE {string.Join(" AND ", clauses)};";
         return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public int GetVerificationUnreadCount(string? accountKey = null)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        var clauses = new List<string> { "is_verification = 1", "is_unread = 1" };
+
+        if (!string.IsNullOrWhiteSpace(accountKey))
+        {
+            clauses.Add("account_key = $account_key");
+            cmd.Parameters.AddWithValue("$account_key", accountKey);
+        }
+
+        cmd.CommandText = $"SELECT COUNT(*) FROM gmail_items WHERE {string.Join(" AND ", clauses)};";
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void ReclassifyCachedGmail(FilterConfig filterConfig, GmailFilterEngine filterEngine)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+
+        var updates = new List<(string AccountKey, string MessageId, bool IsVerification, string Code)>();
+        using (var selectCmd = conn.CreateCommand())
+        {
+            selectCmd.Transaction = tx;
+            selectCmd.CommandText = """
+                SELECT account_key, message_id, sender_name, sender_email, subject, snippet, body_plain
+                FROM gmail_items;
+                """;
+            using var reader = selectCmd.ExecuteReader();
+            while (reader.Read())
+            {
+                var acct = reader.GetString(0);
+                var msgId = reader.GetString(1);
+                var raw = new GmailRawMessage
+                {
+                    SenderName = reader.GetString(2),
+                    SenderEmail = reader.GetString(3),
+                    Subject = reader.GetString(4),
+                    Snippet = reader.GetString(5),
+                    BodyPlain = reader.GetString(6)
+                };
+                var isVerif = filterEngine.IsVerificationMessage(raw, filterConfig);
+                var code = isVerif
+                    ? GmailFilterEngine.ExtractVerificationCode(raw.Subject, raw.Snippet, raw.BodyPlain)
+                    : string.Empty;
+                updates.Add((acct, msgId, isVerif, code));
+            }
+        }
+
+        using (var updateCmd = conn.CreateCommand())
+        {
+            updateCmd.Transaction = tx;
+            updateCmd.CommandText = """
+                UPDATE gmail_items
+                SET is_verification = $is_verif, extracted_code = $code
+                WHERE account_key = $acct AND message_id = $msg_id;
+                """;
+            var pVerif = updateCmd.Parameters.Add("$is_verif", SqliteType.Integer);
+            var pCode = updateCmd.Parameters.Add("$code", SqliteType.Text);
+            var pAcct = updateCmd.Parameters.Add("$acct", SqliteType.Text);
+            var pMsgId = updateCmd.Parameters.Add("$msg_id", SqliteType.Text);
+
+            foreach (var u in updates)
+            {
+                pVerif.Value = u.IsVerification ? 1 : 0;
+                pCode.Value = u.Code;
+                pAcct.Value = u.AccountKey;
+                pMsgId.Value = u.MessageId;
+                updateCmd.ExecuteNonQuery();
+            }
+        }
+
+        tx.Commit();
     }
 
     public void UpdateGmailReadState(string accountKey, string messageId, bool isUnread)

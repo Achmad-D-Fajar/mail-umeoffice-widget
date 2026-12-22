@@ -23,8 +23,12 @@ Requires the **.NET 8 SDK** and Windows 10/11 (Edge WebView2 is pre-installed on
 ```powershell
 dotnet build RetroInboxWidget.sln --configuration Release
 dotnet test RetroInboxWidget.sln
-.\src\RetroInboxWidget\bin\Release\net8.0-windows10.0.19041.0\RetroInboxWidget.exe
+.\scripts\create-shortcut.ps1
 ```
+
+That creates a **Retro Inbox** shortcut on your Desktop and Start Menu (you can also recreate the desktop shortcut from **Settings**).
+
+> **Tip:** The title bar **`_` button** hides the widget to the system tray so it keeps syncing; the **`×` button** (or **Exit widget** in Settings / tray menu) closes it completely.
 
 ### 2. Connect your Gmail accounts (~3 minutes, no credit card)
 
@@ -34,14 +38,14 @@ The widget uses the official free Gmail API (`gmail.modify` scope, no deletions)
 2. Go to **APIs & Services -> Library**, search **Gmail API**, and click **Enable**.
 3. Go to **APIs & Services -> OAuth consent screen**:
    - Choose **External** (or Internal if only using Workspace).
-   - Fill in app name and your email, skip optional scopes, and under **Test users**, add **both Gmail addresses** you want to connect.
+   - Fill in app name and your email, skip optional scopes, and under **Test users**, add **every Gmail address** you want to connect.
 4. Go to **APIs & Services -> Credentials -> Create Credentials -> OAuth client ID**:
    - Application type: **Desktop app**.
    - Download the JSON file, rename it to `credentials.json`, and place it in:
      ```
      %LocalAppData%\RetroInboxWidget\credentials.json
      ```
-5. Open the widget -> **Settings** -> click **Connect** for **Campus Gmail** and **Personal Gmail**.
+5. Open the widget -> **Settings** -> click **Connect** for **Campus Email** and **Personal Email 1**. Need more personal addresses? Click **Add personal email** to add `Personal Email 2`, `Personal Email 3`, and so on (remember to add each address to **Test users** first). Each inbox badge shows the receiving email address.
 
 > **Note for campus Google Workspace accounts:** If your university blocks unverified personal OAuth apps with an `access_denied` / admin policy error, check that the account is listed under **Test users** in Google Cloud Console first.
 

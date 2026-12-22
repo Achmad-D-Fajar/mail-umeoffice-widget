@@ -54,6 +54,8 @@ public sealed class ConfigService
                 cfg.GmailAccounts = CreateDefaultConfig().GmailAccounts;
             }
 
+            NormalizeAccountLabels(cfg);
+
             cfg.GmailRefreshMinutes = Math.Clamp(cfg.GmailRefreshMinutes, 1, 120);
             cfg.EOfficeRefreshMinutes = Math.Clamp(cfg.EOfficeRefreshMinutes, 5, 240);
             cfg.EOfficeCachedPages = Math.Clamp(cfg.EOfficeCachedPages, 1, 10);
@@ -62,6 +64,86 @@ public sealed class ConfigService
         catch
         {
             return CreateDefaultConfig();
+        }
+    }
+
+    public GmailAccountConfig AddPersonalAccount(AppConfig config)
+    {
+        var existingKeys = new HashSet<string>(config.GmailAccounts.Select(a => a.Key), StringComparer.OrdinalIgnoreCase);
+        var personalCount = config.GmailAccounts.Count(a => string.Equals(a.AccountType, "personal", StringComparison.OrdinalIgnoreCase));
+        var nextIndex = Math.Max(2, personalCount + 1);
+        var key = $"personal-{nextIndex}";
+        while (existingKeys.Contains(key))
+        {
+            nextIndex++;
+            key = $"personal-{nextIndex}";
+        }
+
+        var account = new GmailAccountConfig
+        {
+            Key = key,
+            DisplayLabel = $"Personal Email {personalCount + 1}",
+            AccountType = "personal",
+            Email = string.Empty,
+            Enabled = true
+        };
+
+        config.GmailAccounts.Add(account);
+        RenumberPersonalAccountLabels(config);
+        SaveConfig(config);
+        return account;
+    }
+
+    public bool RemovePersonalAccount(AppConfig config, string accountKey)
+    {
+        if (string.Equals(accountKey, "campus", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(accountKey, "personal", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var target = config.GmailAccounts.FirstOrDefault(a =>
+            string.Equals(a.Key, accountKey, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(a.AccountType, "personal", StringComparison.OrdinalIgnoreCase));
+
+        if (target is null)
+        {
+            return false;
+        }
+
+        config.GmailAccounts.Remove(target);
+        RenumberPersonalAccountLabels(config);
+        SaveConfig(config);
+        return true;
+    }
+
+    private static void NormalizeAccountLabels(AppConfig config)
+    {
+        foreach (var account in config.GmailAccounts)
+        {
+            if (string.Equals(account.Key, "campus", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(account.DisplayLabel, "Campus", StringComparison.OrdinalIgnoreCase))
+            {
+                account.DisplayLabel = "Campus Email";
+            }
+            else if (string.Equals(account.Key, "personal", StringComparison.OrdinalIgnoreCase) &&
+                     string.Equals(account.DisplayLabel, "Personal", StringComparison.OrdinalIgnoreCase))
+            {
+                account.DisplayLabel = "Personal Email 1";
+            }
+        }
+
+        RenumberPersonalAccountLabels(config);
+    }
+
+    private static void RenumberPersonalAccountLabels(AppConfig config)
+    {
+        var idx = 1;
+        foreach (var account in config.GmailAccounts.Where(a =>
+                     string.Equals(a.AccountType, "personal", StringComparison.OrdinalIgnoreCase)))
+        {
+            account.DisplayLabel = $"Personal Email {idx}";
+            idx++;
         }
     }
 
@@ -206,7 +288,7 @@ public sealed class ConfigService
             new GmailAccountConfig
             {
                 Key = "campus",
-                DisplayLabel = "Campus",
+                DisplayLabel = "Campus Email",
                 AccountType = "campus",
                 Email = string.Empty,
                 Enabled = true
@@ -214,7 +296,7 @@ public sealed class ConfigService
             new GmailAccountConfig
             {
                 Key = "personal",
-                DisplayLabel = "Personal",
+                DisplayLabel = "Personal Email 1",
                 AccountType = "personal",
                 Email = string.Empty,
                 Enabled = true

@@ -42,6 +42,50 @@ public class ConfigServiceTests : IDisposable
         Assert.Contains("alerts@example.com", afterIgnore.AlwaysIgnoreSenders);
     }
 
+    [Fact]
+    public void AddAndRemovePersonalAccounts_PreservePrimaryKeysAndRenumberLabels()
+    {
+        var config = _service.LoadConfig();
+        Assert.Equal("Campus Email", config.GmailAccounts[0].DisplayLabel);
+        Assert.Equal("Personal Email 1", config.GmailAccounts[1].DisplayLabel);
+
+        var p2 = _service.AddPersonalAccount(config);
+        var p3 = _service.AddPersonalAccount(config);
+        Assert.Equal("personal-2", p2.Key);
+        Assert.Equal("Personal Email 2", p2.DisplayLabel);
+        Assert.Equal("personal-3", p3.Key);
+        Assert.Equal("Personal Email 3", p3.DisplayLabel);
+
+        Assert.False(_service.RemovePersonalAccount(config, "campus"));
+        Assert.False(_service.RemovePersonalAccount(config, "personal"));
+        Assert.True(_service.RemovePersonalAccount(config, p2.Key));
+
+        Assert.Equal("personal", config.GmailAccounts[1].Key);
+        Assert.Equal("Personal Email 1", config.GmailAccounts[1].DisplayLabel);
+        Assert.Equal("personal-3", config.GmailAccounts[2].Key);
+        Assert.Equal("Personal Email 2", config.GmailAccounts[2].DisplayLabel);
+    }
+
+    [Fact]
+    public void LoadConfig_NormalizesLegacyLabelsWithoutChangingKeys()
+    {
+        _service.Paths.EnsureDirectories();
+        File.WriteAllText(_service.Paths.ConfigPath, """
+            {
+              "GmailAccounts": [
+                { "Key": "campus", "DisplayLabel": "Campus", "AccountType": "campus", "Email": "", "Enabled": true },
+                { "Key": "personal", "DisplayLabel": "Personal", "AccountType": "personal", "Email": "", "Enabled": true }
+              ]
+            }
+            """);
+
+        var loaded = _service.LoadConfig();
+        Assert.Equal("campus", loaded.GmailAccounts[0].Key);
+        Assert.Equal("Campus Email", loaded.GmailAccounts[0].DisplayLabel);
+        Assert.Equal("personal", loaded.GmailAccounts[1].Key);
+        Assert.Equal("Personal Email 1", loaded.GmailAccounts[1].DisplayLabel);
+    }
+
     public void Dispose()
     {
         try

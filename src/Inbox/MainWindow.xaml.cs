@@ -580,6 +580,10 @@ public partial class MainWindow : Window
     {
         var locked = _app.Config.LockPosition;
         ResizeMode = locked ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
+        if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome)
+        {
+            chrome.ResizeBorderThickness = locked ? new Thickness(0) : new Thickness(5);
+        }
         TitleBarBorder.Cursor = locked ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
         LockButton.ToolTip = locked ? "Unlock position" : "Lock position";
         LockIconPath.Data = (Geometry)FindResource(locked ? "IconLockGeo" : "IconUnlockGeo");

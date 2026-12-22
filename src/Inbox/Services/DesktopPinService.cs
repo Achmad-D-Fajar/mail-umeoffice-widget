@@ -14,6 +14,10 @@ public sealed class DesktopPinService : IDisposable
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoActivate = 0x0010;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwcpDoNotRound = 1;
+    private const int DwmwaBorderColor = 34;
+    private const uint DwmwaColorNone = 0xFFFFFFFEu;
     private static readonly IntPtr HwndBottom = new(1);
     private static readonly IntPtr HwndTop = IntPtr.Zero;
 
@@ -42,7 +46,24 @@ public sealed class DesktopPinService : IDisposable
         _hwndSource = HwndSource.FromHwnd(hwnd);
         _hwndSource?.AddHook(WndProc);
 
+        ApplyDwmRetroFrame(hwnd);
         ApplyPinMode(pinToDesktop);
+    }
+
+    private static void ApplyDwmRetroFrame(IntPtr hwnd)
+    {
+        try
+        {
+            var cornerPreference = DwmwcpDoNotRound;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref cornerPreference, sizeof(int));
+
+            var borderColor = DwmwaColorNone;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref borderColor, sizeof(uint));
+        }
+        catch
+        {
+            // Ignore on older Windows versions that do not support these DWM attributes.
+        }
     }
 
     public void ApplyPinMode(bool pinToDesktop)
@@ -180,6 +201,12 @@ public sealed class DesktopPinService : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref uint pvAttribute, int cbAttribute);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);

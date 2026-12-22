@@ -229,6 +229,46 @@
         </Setter>
     </Style>
 
+    <!-- Compact hover-only row icon button (Mark read / unread) -->
+    <Style x:Key="RetroHoverIconButton" TargetType="{x:Type Button}" BasedOn="{StaticResource RetroButton}">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Root"
+                            SnapsToDevicePixels="True"
+                            Background="{DynamicResource ChromeBrush}"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource BevelDarkBrush}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectionBrush}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BevelOuterDarkBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Classic recessed Win95 text box -->
     <Style x:Key="RetroTextBox" TargetType="{x:Type TextBox}">
         <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />

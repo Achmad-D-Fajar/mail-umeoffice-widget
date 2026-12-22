@@ -67,12 +67,14 @@
                                         DockPanel.Dock="Left"
                                         Padding="6,2"
                                         Margin="0,0,8,0"
+                                        MaxWidth="260"
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource BadgeCampusBrush}">
                                     <TextBlock x:Name="SourceBadgeText"
                                                Text="Campus"
                                                FontSize="11"
                                                FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource BadgeCampusTextBrush}" />
                                 </Border>
                                 <TextBlock x:Name="DateTextBlock"

@@ -60,41 +60,69 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private sealed class AccountRowVm
+    {
+        public GmailAccountConfig Account { get; }
+        public string DisplayLabel => Account.DisplayLabel;
+        public bool IsConnected { get; }
+        public string StatusText => IsConnected
+            ? (string.IsNullOrWhiteSpace(Account.Email) ? "Connected" : Account.Email)
+            : "Not connected";
+        public bool CanRemove =>
+            !string.Equals(Account.Key, "campus", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(Account.Key, "personal", StringComparison.OrdinalIgnoreCase);
+        public Visibility CanRemoveVisibility => CanRemove ? Visibility.Visible : Visibility.Collapsed;
+
+        public AccountRowVm(GmailAccountConfig account, bool isConnected)
+        {
+            Account = account;
+            IsConnected = isConnected;
+        }
+    }
+
     private void RefreshAccountLabels()
     {
-        var campus = GetOrCreateAccount("campus", "Campus", "campus");
-        var personal = GetOrCreateAccount("personal", "Personal", "personal");
-
-        var campusConnected = _app.GmailService.IsAccountAuthorized(campus.Key);
-        var personalConnected = _app.GmailService.IsAccountAuthorized(personal.Key);
-
-        CampusStatusText.Text = campusConnected
-            ? (string.IsNullOrWhiteSpace(campus.Email) ? "Connected" : campus.Email)
-            : "Not connected";
-        CampusDisconnectButton.IsEnabled = campusConnected;
-
-        PersonalStatusText.Text = personalConnected
-            ? (string.IsNullOrWhiteSpace(personal.Email) ? "Connected" : personal.Email)
-            : "Not connected";
-        PersonalDisconnectButton.IsEnabled = personalConnected;
+        var rows = _app.Config.GmailAccounts
+            .Select(a => new AccountRowVm(a, _app.GmailService.IsAccountAuthorized(a.Key)))
+            .ToList();
+        GmailAccountsList.ItemsSource = rows;
     }
 
-    private GmailAccountConfig GetOrCreateAccount(string key, string label, string type)
+    private async void AccountConnect_Click(object sender, RoutedEventArgs e)
     {
-        var acct = _app.Config.GmailAccounts.FirstOrDefault(a => a.Key == key);
-        if (acct is null)
+        if (sender is System.Windows.Controls.Button btn && btn.DataContext is AccountRowVm row)
         {
-            acct = new GmailAccountConfig { Key = key, DisplayLabel = label, AccountType = type, Enabled = true };
-            _app.Config.GmailAccounts.Add(acct);
+            await ConnectGmailAsync(row.Account, btn);
         }
-        return acct;
     }
 
-    private async void CampusConnect_Click(object sender, RoutedEventArgs e) =>
-        await ConnectGmailAsync(GetOrCreateAccount("campus", "Campus", "campus"), CampusConnectButton);
+    private async void AccountDisconnect_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.DataContext is AccountRowVm row)
+        {
+            await DisconnectGmailAsync(row.Account.Key);
+        }
+    }
 
-    private async void PersonalConnect_Click(object sender, RoutedEventArgs e) =>
-        await ConnectGmailAsync(GetOrCreateAccount("personal", "Personal", "personal"), PersonalConnectButton);
+    private void AccountRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.DataContext is AccountRowVm row)
+        {
+            _ = _app.GmailService.DisconnectAccountAsync(row.Account.Key);
+            _app.Cache.DeleteGmailAccountItems(row.Account.Key);
+            _app.ConfigService.RemovePersonalAccount(_app.Config, row.Account.Key);
+            _mainWindow.ReloadViewsFromCache();
+            RefreshAccountLabels();
+            StatusText.Text = $"Removed {row.DisplayLabel}.";
+        }
+    }
+
+    private void AddPersonalAccount_Click(object sender, RoutedEventArgs e)
+    {
+        var added = _app.ConfigService.AddPersonalAccount(_app.Config);
+        RefreshAccountLabels();
+        StatusText.Text = $"Added {added.DisplayLabel}. Click Connect to sign in (remember to add the email as a Test user in Google Cloud Console).";
+    }
 
     private async Task ConnectGmailAsync(GmailAccountConfig account, System.Windows.Controls.Button btn)
     {
@@ -122,12 +150,6 @@ public partial class SettingsWindow : Window
             RefreshAccountLabels();
         }
     }
-
-    private async void CampusDisconnect_Click(object sender, RoutedEventArgs e) =>
-        await DisconnectGmailAsync("campus");
-
-    private async void PersonalDisconnect_Click(object sender, RoutedEventArgs e) =>
-        await DisconnectGmailAsync("personal");
 
     private async Task DisconnectGmailAsync(string accountKey)
     {
@@ -207,6 +229,20 @@ public partial class SettingsWindow : Window
         _app.NotificationService.ShowTestToast();
         StatusText.Text = "Sent a test notification.";
     }
+
+    private void CreateShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        if (StartupAndTrayService.CreateDesktopShortcut(out var path, out var error))
+        {
+            StatusText.Text = $"Desktop shortcut created: {path}";
+        }
+        else
+        {
+            StatusText.Text = $"Could not create shortcut: {error}";
+        }
+    }
+
+    private void ExitWidget_Click(object sender, RoutedEventArgs e) => _app.ExitCleanly();
 
     private void OpenConfigFolder_Click(object sender, RoutedEventArgs e)
     {

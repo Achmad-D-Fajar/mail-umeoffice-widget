@@ -38,8 +38,10 @@ public partial class ReaderWindow : Window
 
     private void ConfigureGmailHeader(GmailItem item)
     {
-        WindowTitleText.Text = item.SourceBadge;
-        SourceBadgeText.Text = item.SourceBadge;
+        var receivingEmail = !string.IsNullOrWhiteSpace(item.AccountEmail) ? item.AccountEmail : item.SourceBadge;
+        WindowTitleText.Text = receivingEmail;
+        SourceBadgeText.Text = receivingEmail;
+        SourceBadgeBorder.ToolTip = receivingEmail;
         var isCampus = string.Equals(item.AccountType, "campus", StringComparison.OrdinalIgnoreCase);
         SourceBadgeBorder.Background = (System.Windows.Media.Brush)FindResource(isCampus ? "BadgeCampusBrush" : "BadgePersonalBrush");
         SourceBadgeText.Foreground = (System.Windows.Media.Brush)FindResource(isCampus ? "BadgeCampusTextBrush" : "BadgePersonalTextBrush");
@@ -152,18 +154,32 @@ public partial class ReaderWindow : Window
                 var synced = account is not null && await _app.GmailService.SetReadStateAsync(account, _gmailItem.MessageId, markAsRead);
                 _gmailItem.IsUnread = !markAsRead;
                 _app.Cache.UpdateGmailReadState(_gmailItem.AccountKey, _gmailItem.MessageId, _gmailItem.IsUnread);
-                ToggleReadButton.Content = _gmailItem.IsUnread ? "Mark read" : "Mark unread";
-                StatusText.Text = synced ? "Updated locally and synced with Gmail." : "Updated locally.";
+                ItemStateChanged?.Invoke();
+
+                if (markAsRead)
+                {
+                    Close();
+                    return;
+                }
+
+                ToggleReadButton.Content = "Mark read";
+                StatusText.Text = synced ? "Marked unread locally and synced with Gmail." : "Marked unread locally.";
             }
             else if (_eOfficeItem is not null)
             {
                 _eOfficeItem.IsRead = !_eOfficeItem.IsRead;
                 _app.Cache.SetEOfficeReadState(_eOfficeItem.ItemKey, _eOfficeItem.IsRead);
-                ToggleReadButton.Content = _eOfficeItem.IsRead ? "Mark unread" : "Mark read";
-                StatusText.Text = _eOfficeItem.IsRead ? "Marked read locally." : "Marked unread locally.";
-            }
+                ItemStateChanged?.Invoke();
 
-            ItemStateChanged?.Invoke();
+                if (_eOfficeItem.IsRead)
+                {
+                    Close();
+                    return;
+                }
+
+                ToggleReadButton.Content = "Mark read";
+                StatusText.Text = "Marked unread locally.";
+            }
         }
         finally
         {

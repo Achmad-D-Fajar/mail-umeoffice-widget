@@ -100,6 +100,15 @@
                                           Width="10" Height="10"
                                           Stretch="Uniform" />
                                 </Button>
+                                <Button Style="{StaticResource TitleBarIconButton}"
+                                        ToolTip="Exit widget"
+                                        Click="ExitButton_Click">
+                                    <Path Data="{StaticResource IconCloseGeo}"
+                                          Stroke="{DynamicResource InkPrimaryBrush}"
+                                          StrokeThickness="1.5"
+                                          Width="9" Height="9"
+                                          Stretch="Uniform" />
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -211,17 +220,20 @@
                                                                     <RowDefinition Height="Auto" />
                                                                 </Grid.RowDefinitions>
 
-                                                                <!-- Row 1: Source badge, sender, time -->
+                                                                <!-- Row 1: Receiving email badge, sender, time -->
                                                                 <DockPanel Grid.Row="0" LastChildFill="True">
                                                                     <Border DockPanel.Dock="Left"
                                                                             Background="{Binding BadgeBackground}"
                                                                             Padding="5,1"
                                                                             Margin="0,0,6,0"
-                                                                            VerticalAlignment="Center">
-                                                                        <TextBlock Text="{Binding SourceBadge}"
+                                                                            MaxWidth="210"
+                                                                            VerticalAlignment="Center"
+                                                                            ToolTip="{Binding ReceivingEmail}">
+                                                                        <TextBlock Text="{Binding ReceivingEmail}"
                                                                                    Foreground="{Binding BadgeForeground}"
                                                                                    FontSize="10"
-                                                                                   FontWeight="SemiBold" />
+                                                                                   FontWeight="SemiBold"
+                                                                                   TextTrimming="CharacterEllipsis" />
                                                                     </Border>
                                                                     <TextBlock DockPanel.Dock="Right"
                                                                                Text="{Binding TimeLabel}"
@@ -246,14 +258,19 @@
                                                                            TextTrimming="CharacterEllipsis"
                                                                            Margin="0,3,0,2" />
 
-                                                                <!-- Row 3: Snippet + quick action -->
-                                                                <DockPanel Grid.Row="2" LastChildFill="True">
+                                                                <!-- Row 3: Snippet + compact hover-only mark read icon -->
+                                                                <DockPanel Grid.Row="2" LastChildFill="True" MinHeight="20">
                                                                     <Button DockPanel.Dock="Right"
-                                                                            Style="{StaticResource RetroRowActionButton}"
-                                                                            Content="{Binding ToggleReadLabel}"
+                                                                            Style="{StaticResource RetroHoverIconButton}"
                                                                             ToolTip="{Binding ToggleReadTooltip}"
                                                                             Margin="8,0,0,0"
-                                                                            Click="GmailQuickToggleRead_Click" />
+                                                                            Click="GmailQuickToggleRead_Click">
+                                                                        <Path Data="{Binding ToggleReadIcon}"
+                                                                              Stroke="{DynamicResource InkPrimaryBrush}"
+                                                                              StrokeThickness="1.5"
+                                                                              Width="10" Height="10"
+                                                                              Stretch="Uniform" />
+                                                                    </Button>
                                                                     <TextBlock Text="{Binding Snippet}"
                                                                                FontSize="11"
                                                                                Foreground="{DynamicResource InkMutedBrush}"
@@ -443,9 +460,15 @@
                                                                                 Margin="0,0,3,0"
                                                                                 Visibility="{Binding HasLampiran, Converter={StaticResource BoolToVis}}"
                                                                                 Click="EOfficeOpenLampiran_Click" />
-                                                                        <Button Style="{StaticResource RetroRowActionButton}"
-                                                                                Content="{Binding ToggleReadLabel}"
-                                                                                Click="EOfficeQuickToggleRead_Click" />
+                                                                        <Button Style="{StaticResource RetroHoverIconButton}"
+                                                                                ToolTip="{Binding ToggleReadTooltip}"
+                                                                                Click="EOfficeQuickToggleRead_Click">
+                                                                            <Path Data="{Binding ToggleReadIcon}"
+                                                                                  Stroke="{DynamicResource InkPrimaryBrush}"
+                                                                                  StrokeThickness="1.5"
+                                                                                  Width="10" Height="10"
+                                                                                  Stretch="Uniform" />
+                                                                        </Button>
                                                                     </StackPanel>
 
                                                                     <ItemsControl ItemsSource="{Binding Categories}" VerticalAlignment="Center">

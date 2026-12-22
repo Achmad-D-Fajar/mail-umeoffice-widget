@@ -7,7 +7,8 @@ namespace RetroInboxWidget.ViewModels;
 public sealed class GmailRowViewModel
 {
     public GmailItem Item { get; }
-    public string SourceBadge => Item.SourceBadge;
+    public string ReceivingEmail => !string.IsNullOrWhiteSpace(Item.AccountEmail) ? Item.AccountEmail : Item.SourceBadge;
+    public string SourceBadge => ReceivingEmail;
     public string SenderDisplay => string.IsNullOrWhiteSpace(Item.SenderName) ? Item.SenderEmail : Item.SenderName;
     public string Subject => Item.Subject;
     public string Snippet => Item.Snippet;
@@ -16,6 +17,15 @@ public sealed class GmailRowViewModel
     public FontWeight SubjectWeight => Item.IsUnread ? FontWeights.SemiBold : FontWeights.Normal;
     public string ToggleReadTooltip => Item.IsUnread ? "Mark read" : "Mark unread";
     public string ToggleReadLabel => Item.IsUnread ? "Read" : "Unread";
+
+    public Geometry? ToggleReadIcon
+    {
+        get
+        {
+            var key = Item.IsUnread ? "IconCheckGeo" : "IconUndoGeo";
+            return System.Windows.Application.Current?.TryFindResource(key) as Geometry;
+        }
+    }
 
     public System.Windows.Media.Brush BadgeBackground
     {
@@ -70,6 +80,16 @@ public sealed class EOfficeRowViewModel
     public IReadOnlyList<string> Categories => Item.Categories;
     public bool HasCategories => Item.Categories.Count > 0;
     public string ToggleReadLabel => Item.IsRead ? "Unread" : "Read";
+    public string ToggleReadTooltip => Item.IsRead ? "Mark unread" : "Mark read";
+
+    public Geometry? ToggleReadIcon
+    {
+        get
+        {
+            var key = Item.IsRead ? "IconUndoGeo" : "IconCheckGeo";
+            return System.Windows.Application.Current?.TryFindResource(key) as Geometry;
+        }
+    }
 
     public EOfficeRowViewModel(EOfficeItem item) => Item = item;
 }

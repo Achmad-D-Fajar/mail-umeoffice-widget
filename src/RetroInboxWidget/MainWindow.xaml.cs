@@ -512,6 +512,8 @@ public partial class MainWindow : Window
         Hide();
     }
 
+    private void ExitButton_Click(object sender, RoutedEventArgs e) => _app.ExitCleanly();
+
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;

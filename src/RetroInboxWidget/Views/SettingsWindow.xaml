@@ -69,51 +69,55 @@
 
                                     <Border Height="1" Background="{DynamicResource RuleBrush}" Margin="0,0,0,10" />
 
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="Campus Gmail" FontWeight="SemiBold" FontSize="12" />
-                                            <TextBlock x:Name="CampusStatusText" FontSize="11" Foreground="{DynamicResource InkMutedBrush}" />
-                                        </StackPanel>
-                                        <Button x:Name="CampusConnectButton"
-                                                Grid.Column="1"
-                                                Style="{StaticResource RetroPrimaryButton}"
-                                                Content="Connect"
-                                                Margin="6,0,4,0"
-                                                Click="CampusConnect_Click" />
-                                        <Button x:Name="CampusDisconnectButton"
-                                                Grid.Column="2"
-                                                Style="{StaticResource RetroButton}"
-                                                Content="Disconnect"
-                                                Click="CampusDisconnect_Click" />
-                                    </Grid>
+                                    <ItemsControl x:Name="GmailAccountsList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayLabel}" FontWeight="SemiBold" FontSize="12" />
+                                                        <TextBlock Text="{Binding StatusText}"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource InkMutedBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1"
+                                                            Style="{StaticResource RetroPrimaryButton}"
+                                                            Content="Connect"
+                                                            Margin="6,0,4,0"
+                                                            Click="AccountConnect_Click" />
+                                                    <Button Grid.Column="2"
+                                                            Style="{StaticResource RetroButton}"
+                                                            Content="Disconnect"
+                                                            IsEnabled="{Binding IsConnected}"
+                                                            Click="AccountDisconnect_Click" />
+                                                    <Button Grid.Column="3"
+                                                            Style="{StaticResource RetroButton}"
+                                                            Content="Remove"
+                                                            Margin="4,0,0,0"
+                                                            Visibility="{Binding CanRemoveVisibility}"
+                                                            Click="AccountRemove_Click" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
 
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="Personal Gmail" FontWeight="SemiBold" FontSize="12" />
-                                            <TextBlock x:Name="PersonalStatusText" FontSize="11" Foreground="{DynamicResource InkMutedBrush}" />
-                                        </StackPanel>
-                                        <Button x:Name="PersonalConnectButton"
-                                                Grid.Column="1"
-                                                Style="{StaticResource RetroPrimaryButton}"
-                                                Content="Connect"
-                                                Margin="6,0,4,0"
-                                                Click="PersonalConnect_Click" />
-                                        <Button x:Name="PersonalDisconnectButton"
-                                                Grid.Column="2"
-                                                Style="{StaticResource RetroButton}"
-                                                Content="Disconnect"
-                                                Click="PersonalDisconnect_Click" />
-                                    </Grid>
+                                    <StackPanel Margin="0,2,0,8">
+                                        <Button Style="{StaticResource RetroButton}"
+                                                Content="Add personal email"
+                                                HorizontalAlignment="Left"
+                                                Click="AddPersonalAccount_Click" />
+                                        <TextBlock Text="Remember to add any new Gmail address under Test users in Google Cloud Console."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource InkMutedBrush}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,0,0" />
+                                    </StackPanel>
 
                                     <Border Height="1" Background="{DynamicResource RuleBrush}" Margin="0,4,0,10" />
 
@@ -216,10 +220,15 @@
                                               Content="Show Windows toast notifications for new important items"
                                               Margin="0,0,0,8" />
 
-                                    <Button Style="{StaticResource RetroButton}"
-                                            Content="Send test notification"
-                                            HorizontalAlignment="Left"
-                                            Click="TestToast_Click" />
+                                    <WrapPanel>
+                                        <Button Style="{StaticResource RetroButton}"
+                                                Content="Send test notification"
+                                                Margin="0,0,6,0"
+                                                Click="TestToast_Click" />
+                                        <Button Style="{StaticResource RetroButton}"
+                                                Content="Create desktop shortcut"
+                                                Click="CreateShortcut_Click" />
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
 
@@ -233,15 +242,21 @@
 
                     <!-- Footer buttons -->
                     <Border Grid.Row="2" Padding="10,6" Background="{DynamicResource ChromeBrush}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Style="{StaticResource RetroPrimaryButton}"
-                                    Content="Save changes"
-                                    Margin="0,0,6,0"
-                                    Click="SaveButton_Click" />
-                            <Button Style="{StaticResource RetroButton}"
-                                    Content="Close"
-                                    Click="CloseButton_Click" />
-                        </StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Left"
+                                    Style="{StaticResource RetroButton}"
+                                    Content="Exit widget"
+                                    Click="ExitWidget_Click" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource RetroPrimaryButton}"
+                                        Content="Save changes"
+                                        Margin="0,0,6,0"
+                                        Click="SaveButton_Click" />
+                                <Button Style="{StaticResource RetroButton}"
+                                        Content="Close"
+                                        Click="CloseButton_Click" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
                 </Grid>
             </Border>

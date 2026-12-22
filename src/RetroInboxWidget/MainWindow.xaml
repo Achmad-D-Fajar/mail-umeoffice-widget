@@ -18,7 +18,6 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="28" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="24" />
                     </Grid.RowDefinitions>
@@ -62,6 +61,26 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ToggleButton x:Name="SeparateCodesToggle"
+                                              Style="{StaticResource TitleBarToggleButton}"
+                                              ToolTip="Separate verification codes into Codes tab"
+                                              Click="SeparateCodesToggle_Click">
+                                    <Path Data="{StaticResource IconCodeGeo}"
+                                          Stroke="{DynamicResource InkPrimaryBrush}"
+                                          StrokeThickness="1.35"
+                                          Width="11" Height="11"
+                                          Stretch="Uniform" />
+                                </ToggleButton>
+                                <ToggleButton x:Name="SplitModeToggle"
+                                              Style="{StaticResource TitleBarToggleButton}"
+                                              ToolTip="Split view: Gmail and E-Office side by side"
+                                              Click="SplitModeToggle_Click">
+                                    <Path Data="{StaticResource IconSplitGeo}"
+                                          Stroke="{DynamicResource InkPrimaryBrush}"
+                                          StrokeThickness="1.35"
+                                          Width="11" Height="11"
+                                          Stretch="Uniform" />
+                                </ToggleButton>
                                 <Button Style="{StaticResource TitleBarIconButton}"
                                         ToolTip="Refresh all"
                                         Click="RefreshButton_Click">
@@ -113,57 +132,106 @@
                         </Grid>
                     </Border>
 
-                    <!-- Classic tab strip -->
-                    <StackPanel Grid.Row="1"
-                                Orientation="Horizontal"
-                                Margin="2,4,2,0"
-                                Panel.ZIndex="2">
-                        <RadioButton x:Name="UnreadTabRadio"
-                                     Style="{StaticResource RetroTabRadio}"
-                                     GroupName="MainTabs"
-                                     IsChecked="True"
-                                     Checked="Tab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Unread" />
-                                <TextBlock x:Name="UnreadTabCount"
-                                           Margin="5,0,0,0"
-                                           Foreground="{DynamicResource InkMutedBrush}"
-                                           Typography.NumeralAlignment="Tabular" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton x:Name="ReadTabRadio"
-                                     Style="{StaticResource RetroTabRadio}"
-                                     GroupName="MainTabs"
-                                     Checked="Tab_Checked">
-                            <TextBlock Text="Read" />
-                        </RadioButton>
-                        <RadioButton x:Name="EOfficeTabRadio"
-                                     Style="{StaticResource RetroTabRadio}"
-                                     GroupName="MainTabs"
-                                     Checked="Tab_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="E-Office UM" />
-                                <TextBlock x:Name="EOfficeTabCount"
-                                           Margin="5,0,0,0"
-                                           Foreground="{DynamicResource InkMutedBrush}"
-                                           Typography.NumeralAlignment="Tabular" />
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
+                    <!-- Shared workspace supporting Single-Pane and Split-Screen -->
+                    <Grid x:Name="MainWorkspaceGrid" Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="LeftColumn" Width="*" MinWidth="260" />
+                            <ColumnDefinition x:Name="SplitterColumn" Width="0" />
+                            <ColumnDefinition x:Name="RightColumn" Width="0" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                    <!-- Main recessed tab panel -->
-                    <Border Grid.Row="2"
-                            Background="{DynamicResource ChromeBrush}"
-                            BorderThickness="1"
-                            BorderBrush="{DynamicResource BevelOuterDarkBrush}"
-                            Margin="2,0,2,0">
-                        <Border BorderThickness="1,1,0,0"
-                                BorderBrush="{DynamicResource BevelLightBrush}"
-                                Padding="6">
-                            <Grid>
-                                <!-- Gmail Unread/Read view -->
+                        <!-- Left / main classic tab strip -->
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Margin="2,4,2,0"
+                                    Panel.ZIndex="2">
+                            <RadioButton x:Name="UnreadTabRadio"
+                                         Style="{StaticResource RetroTabRadio}"
+                                         GroupName="MainTabs"
+                                         IsChecked="True"
+                                         Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Unread" />
+                                    <TextBlock x:Name="UnreadTabCount"
+                                               Margin="4,0,0,0"
+                                               Foreground="{DynamicResource InkMutedBrush}"
+                                               Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="ReadTabRadio"
+                                         Style="{StaticResource RetroTabRadio}"
+                                         GroupName="MainTabs"
+                                         Checked="Tab_Checked">
+                                <TextBlock Text="Read" />
+                            </RadioButton>
+                            <RadioButton x:Name="CodesTabRadio"
+                                         Style="{StaticResource RetroTabRadio}"
+                                         GroupName="MainTabs"
+                                         Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Codes" />
+                                    <TextBlock x:Name="CodesTabCount"
+                                               Margin="4,0,0,0"
+                                               Foreground="{DynamicResource InkMutedBrush}"
+                                               Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="EOfficeTabRadio"
+                                         Style="{StaticResource RetroTabRadio}"
+                                         GroupName="MainTabs"
+                                         Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="E-Office UM" />
+                                    <TextBlock x:Name="EOfficeTabCount"
+                                               Margin="4,0,0,0"
+                                               Foreground="{DynamicResource InkMutedBrush}"
+                                               Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <!-- Split-view right pane header -->
+                        <Border x:Name="SplitEOfficeHeader"
+                                Grid.Row="0"
+                                Grid.Column="2"
+                                Visibility="Collapsed"
+                                Margin="2,4,2,0"
+                                Padding="10,5"
+                                Background="{DynamicResource ChromeBrush}"
+                                BorderThickness="1,1,1,0"
+                                BorderBrush="{DynamicResource BevelOuterDarkBrush}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="E-Office UM"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InkPrimaryBrush}" />
+                                <TextBlock x:Name="SplitEOfficeCount"
+                                           Margin="5,0,0,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource InkMutedBrush}"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Gmail panel container -->
+                        <Border x:Name="GmailChromeFrame"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Background="{DynamicResource ChromeBrush}"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource BevelOuterDarkBrush}"
+                                Margin="2,0,2,0">
+                            <Border BorderThickness="1,1,0,0"
+                                    BorderBrush="{DynamicResource BevelLightBrush}"
+                                    Padding="6">
                                 <Grid x:Name="GmailPanel">
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
@@ -190,8 +258,13 @@
                                         </DockPanel>
                                     </Border>
 
+                                    <!-- Account filter chips -->
+                                    <WrapPanel x:Name="GmailAccountChipsPanel"
+                                               Grid.Row="1"
+                                               Margin="0,0,0,3" />
+
                                     <!-- Single sunken surface with flat rule-separated rows -->
-                                    <Border Grid.Row="1" Style="{StaticResource RetroSunkenSurface}">
+                                    <Border Grid.Row="2" Style="{StaticResource RetroSunkenSurface}">
                                         <Grid>
                                             <ListBox x:Name="GmailListBox"
                                                      Background="Transparent"
@@ -258,19 +331,46 @@
                                                                            TextTrimming="CharacterEllipsis"
                                                                            Margin="0,3,0,2" />
 
-                                                                <!-- Row 3: Snippet + compact hover-only mark read icon -->
+                                                                <!-- Row 3: Snippet, optional extracted code + copy, hover mark-read -->
                                                                 <DockPanel Grid.Row="2" LastChildFill="True" MinHeight="20">
-                                                                    <Button DockPanel.Dock="Right"
-                                                                            Style="{StaticResource RetroHoverIconButton}"
-                                                                            ToolTip="{Binding ToggleReadTooltip}"
-                                                                            Margin="8,0,0,0"
-                                                                            Click="GmailQuickToggleRead_Click">
-                                                                        <Path Data="{Binding ToggleReadIcon}"
-                                                                              Stroke="{DynamicResource InkPrimaryBrush}"
-                                                                              StrokeThickness="1.5"
-                                                                              Width="10" Height="10"
-                                                                              Stretch="Uniform" />
-                                                                    </Button>
+                                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                                        <Border Visibility="{Binding HasExtractedCode, Converter={StaticResource BoolToVis}}"
+                                                                                Background="{DynamicResource SurfaceAltBrush}"
+                                                                                BorderBrush="{DynamicResource AccentBrush}"
+                                                                                BorderThickness="1"
+                                                                                Padding="5,1"
+                                                                                Margin="0,0,4,0">
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding ExtractedCode}"
+                                                                                           FontFamily="{DynamicResource MonoFontFamily}"
+                                                                                           FontSize="11"
+                                                                                           FontWeight="SemiBold"
+                                                                                           Foreground="{DynamicResource InkPrimaryBrush}"
+                                                                                           Typography.NumeralAlignment="Tabular" />
+                                                                                <Button Style="{StaticResource RetroRowActionButton}"
+                                                                                        ToolTip="Copy code"
+                                                                                        Padding="3,0"
+                                                                                        MinHeight="16"
+                                                                                        Margin="4,0,0,0"
+                                                                                        Click="GmailCopyCode_Click">
+                                                                                    <Path Data="{StaticResource IconCopyGeo}"
+                                                                                          Stroke="{DynamicResource InkPrimaryBrush}"
+                                                                                          StrokeThickness="1.25"
+                                                                                          Width="9" Height="9"
+                                                                                          Stretch="Uniform" />
+                                                                                </Button>
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <Button Style="{StaticResource RetroHoverIconButton}"
+                                                                                ToolTip="{Binding ToggleReadTooltip}"
+                                                                                Click="GmailQuickToggleRead_Click">
+                                                                            <Path Data="{Binding ToggleReadIcon}"
+                                                                                  Stroke="{DynamicResource InkPrimaryBrush}"
+                                                                                  StrokeThickness="1.5"
+                                                                                  Width="10" Height="10"
+                                                                                  Stretch="Uniform" />
+                                                                        </Button>
+                                                                    </StackPanel>
                                                                     <TextBlock Text="{Binding Snippet}"
                                                                                FontSize="11"
                                                                                Foreground="{DynamicResource InkMutedBrush}"
@@ -325,9 +425,34 @@
                                         </Grid>
                                     </Border>
                                 </Grid>
+                            </Border>
+                        </Border>
 
-                                <!-- E-Office UM tab view -->
-                                <Grid x:Name="EOfficePanel" Visibility="Collapsed">
+                        <!-- Split-view draggable splitter -->
+                        <GridSplitter x:Name="MainSplitter"
+                                      Grid.Row="0"
+                                      Grid.RowSpan="2"
+                                      Grid.Column="1"
+                                      Width="6"
+                                      Visibility="Collapsed"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Stretch"
+                                      Background="{DynamicResource ChromeBrush}"
+                                      Cursor="SizeWE" />
+
+                        <!-- E-Office panel container (moves between Column 0 and Column 2) -->
+                        <Border x:Name="EOfficeChromeFrame"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource ChromeBrush}"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource BevelOuterDarkBrush}"
+                                Margin="2,0,2,0">
+                            <Border BorderThickness="1,1,0,0"
+                                    BorderBrush="{DynamicResource BevelLightBrush}"
+                                    Padding="6">
+                                <Grid x:Name="EOfficePanel">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
@@ -448,7 +573,7 @@
                                                                            Margin="0,3,0,4" />
 
                                                                 <!-- Tags + PDF actions -->
-                                                                <DockPanel Grid.Row="2" LastChildFill="True">
+                                                                <DockPanel Grid.Row="2" LastChildFill="True" MinHeight="20">
                                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
                                                                         <Button Style="{StaticResource RetroRowActionButton}"
                                                                                 Content="PDF"
@@ -512,7 +637,7 @@
                                                            TextAlignment="Center"
                                                            Margin="0,0,0,4" />
                                                 <TextBlock x:Name="EOfficeEmptyDesc"
-                                                           Text="Sign in once with UM SSO to cache the latest campus letters for instant search and filtering."
+                                                           Text="Sign in once via UM SSO to cache campus letters for fast local search and filtering."
                                                            FontSize="12"
                                                            Foreground="{DynamicResource InkMutedBrush}"
                                                            TextWrapping="Wrap"
@@ -541,12 +666,12 @@
                                                    VerticalAlignment="Center" />
                                     </DockPanel>
                                 </Grid>
-                            </Grid>
+                            </Border>
                         </Border>
-                    </Border>
+                    </Grid>
 
                     <!-- Recessed status bar -->
-                    <Border Grid.Row="3"
+                    <Border Grid.Row="2"
                             Margin="2,3,2,0"
                             Padding="6,2"
                             Background="{DynamicResource SurfaceAltBrush}"

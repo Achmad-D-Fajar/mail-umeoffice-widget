@@ -265,6 +265,10 @@ public sealed class GmailApiService : IMailSource
                     IsUnread = raw.IsUnread,
                     HasAttachments = raw.HasAttachments,
                     MatchedRule = decision.Reason,
+                    IsVerification = decision.IsVerification,
+                    ExtractedCode = decision.IsVerification
+                        ? GmailFilterEngine.ExtractVerificationCode(raw.Subject, raw.Snippet, raw.BodyPlain)
+                        : string.Empty,
                     WebUrl = BuildGmailWebUrl(emailAddress, raw.ThreadId)
                 });
             }

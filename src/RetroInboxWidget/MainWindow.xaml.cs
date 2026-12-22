@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private string _selectedCategory = "All";
     private int _eOfficeLastPageLoaded;
     private bool _suppressEOfficeFilter;
+    private bool _applyingLayoutMode;
     private bool _gmailSyncRunning;
     private bool _eOfficeSyncRunning;
     private DateTime? _lastGmailSync;
@@ -69,7 +70,9 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         ApplyLockVisualState();
+        ApplyViewModeLayout(resizeWindow: false);
         ConfigureTimers();
+        BuildGmailAccountChips();
         BuildCategoryChips();
         ReloadViewsFromCache();
         UpdateStatusBar();
@@ -248,15 +251,30 @@ public partial class MainWindow : Window
 
     public void ReloadViewsFromCache()
     {
+        var separateCodes = _app.Config.SeparateVerificationTab;
+        var selectedAccount = string.IsNullOrWhiteSpace(_app.Config.SelectedGmailAccountKey)
+            ? null
+            : _app.Config.SelectedGmailAccountKey;
+
+        var isCodesTab = separateCodes && CodesTabRadio.IsChecked == true;
         var showUnread = UnreadTabRadio.IsChecked == true;
-        var gmailItems = _app.Cache.GetGmailItems(showUnread);
-        var unreadCount = _app.Cache.GetGmailUnreadCount();
+
+        var gmailItems = isCodesTab
+            ? _app.Cache.GetVerificationGmailItems(selectedAccount)
+            : _app.Cache.GetGmailItems(showUnread, selectedAccount, excludeVerification: separateCodes);
+
+        var unreadCount = _app.Cache.GetGmailUnreadCount(selectedAccount, excludeVerification: separateCodes);
+        var codesUnread = _app.Cache.GetVerificationUnreadCount(selectedAccount);
         var eOfficeUnread = _app.Cache.GetEOfficeUnreadCount();
 
         UnreadTabCount.Text = unreadCount > 0 ? $"({unreadCount})" : string.Empty;
+        CodesTabCount.Text = codesUnread > 0 ? $"({codesUnread})" : string.Empty;
         EOfficeTabCount.Text = eOfficeUnread > 0 ? $"({eOfficeUnread})" : string.Empty;
-        TitleCountText.Text = unreadCount > 0 ? $"{unreadCount} unread" : string.Empty;
-        _app.TrayService.UpdateUnreadTooltip(unreadCount);
+        SplitEOfficeCount.Text = eOfficeUnread > 0 ? $"({eOfficeUnread})" : string.Empty;
+
+        var totalGmailUnread = _app.Cache.GetGmailUnreadCount();
+        TitleCountText.Text = totalGmailUnread > 0 ? $"{totalGmailUnread} unread" : string.Empty;
+        _app.TrayService.UpdateUnreadTooltip(totalGmailUnread);
 
         GmailListBox.ItemsSource = gmailItems.Select(x => new GmailRowViewModel(x)).ToList();
 
@@ -283,6 +301,14 @@ public partial class MainWindow : Window
                 GmailEmptyDescription.Text = "Open Settings to add credentials.json and sign in to your campus and personal Gmail accounts.";
                 GmailEmptyCta.Visibility = Visibility.Visible;
             }
+            else if (isCodesTab)
+            {
+                GmailEmptyTitle.Text = "No verification codes";
+                GmailEmptyDescription.Text = selectedAccount is null
+                    ? "Verification, confirmation, and OTP emails will appear here."
+                    : "No verification code emails cached for this account.";
+                GmailEmptyCta.Visibility = Visibility.Collapsed;
+            }
             else if (showUnread)
             {
                 GmailEmptyTitle.Text = "All caught up";
@@ -299,6 +325,140 @@ public partial class MainWindow : Window
 
         RefreshEOfficeSenderDropdown();
         ApplyEOfficeFilters();
+    }
+
+    public void BuildGmailAccountChips()
+    {
+        GmailAccountChipsPanel.Children.Clear();
+        var validKeys = new HashSet<string>(
+            _app.Config.GmailAccounts.Where(a => a.Enabled).Select(a => a.Key),
+            StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(_app.Config.SelectedGmailAccountKey) &&
+            !validKeys.Contains(_app.Config.SelectedGmailAccountKey))
+        {
+            _app.Config.SelectedGmailAccountKey = string.Empty;
+        }
+
+        void AddChip(string key, string label, string tooltip)
+        {
+            var chip = new System.Windows.Controls.RadioButton
+            {
+                Content = new TextBlock
+                {
+                    Text = label,
+                    MaxWidth = 148,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                },
+                ToolTip = tooltip,
+                GroupName = "GmailAccountFilter",
+                Style = (Style)FindResource("RetroFilterChip"),
+                IsChecked = string.Equals(_app.Config.SelectedGmailAccountKey, key, StringComparison.OrdinalIgnoreCase)
+            };
+            chip.Checked += (_, _) =>
+            {
+                if (_app.Config.SelectedGmailAccountKey == key) return;
+                _app.Config.SelectedGmailAccountKey = key;
+                _app.ConfigService.SaveConfig(_app.Config);
+                ReloadViewsFromCache();
+            };
+            GmailAccountChipsPanel.Children.Add(chip);
+        }
+
+        AddChip(string.Empty, "All", "Show emails from all connected accounts");
+        foreach (var account in _app.Config.GmailAccounts.Where(a => a.Enabled))
+        {
+            var label = !string.IsNullOrWhiteSpace(account.Email) ? account.Email : account.DisplayLabel;
+            AddChip(account.Key, label, $"{account.DisplayLabel}: {label}");
+        }
+    }
+
+    private void ApplyViewModeLayout(bool resizeWindow)
+    {
+        _applyingLayoutMode = true;
+        try
+        {
+            var split = _app.Config.SplitViewEnabled;
+            var separateCodes = _app.Config.SeparateVerificationTab;
+
+            SplitModeToggle.IsChecked = split;
+            SeparateCodesToggle.IsChecked = separateCodes;
+
+            CodesTabRadio.Visibility = separateCodes ? Visibility.Visible : Visibility.Collapsed;
+            if (!separateCodes && CodesTabRadio.IsChecked == true)
+            {
+                UnreadTabRadio.IsChecked = true;
+            }
+
+            if (split)
+            {
+                if (resizeWindow)
+                {
+                    _app.Config.SinglePaneWidth = Math.Clamp(ActualWidth > 100 ? ActualWidth : Width, 360, 1400);
+                }
+
+                EOfficeTabRadio.Visibility = Visibility.Collapsed;
+                if (EOfficeTabRadio.IsChecked == true)
+                {
+                    UnreadTabRadio.IsChecked = true;
+                }
+
+                LeftColumn.Width = new GridLength(1, GridUnitType.Star);
+                SplitterColumn.Width = GridLength.Auto;
+                RightColumn.Width = new GridLength(1, GridUnitType.Star);
+                RightColumn.MinWidth = 260;
+
+                MainSplitter.Visibility = Visibility.Visible;
+                SplitEOfficeHeader.Visibility = Visibility.Visible;
+
+                GmailChromeFrame.Visibility = Visibility.Visible;
+                Grid.SetColumn(EOfficeChromeFrame, 2);
+                EOfficeChromeFrame.Visibility = Visibility.Visible;
+
+                if (resizeWindow)
+                {
+                    Width = Math.Clamp(_app.Config.SplitPaneWidth, 720, SystemParameters.VirtualScreenWidth);
+                    var rightEdge = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;
+                    if (Left + Width > rightEdge)
+                    {
+                        Left = Math.Max(SystemParameters.VirtualScreenLeft, rightEdge - Width);
+                    }
+                    _pinService.ClampToVirtualScreen();
+                }
+            }
+            else
+            {
+                if (resizeWindow)
+                {
+                    _app.Config.SplitPaneWidth = Math.Clamp(ActualWidth > 100 ? ActualWidth : Width, 720, 1800);
+                }
+
+                EOfficeTabRadio.Visibility = Visibility.Visible;
+                MainSplitter.Visibility = Visibility.Collapsed;
+                SplitEOfficeHeader.Visibility = Visibility.Collapsed;
+
+                SplitterColumn.Width = new GridLength(0);
+                RightColumn.MinWidth = 0;
+                RightColumn.Width = new GridLength(0);
+                LeftColumn.Width = new GridLength(1, GridUnitType.Star);
+
+                Grid.SetColumn(EOfficeChromeFrame, 0);
+
+                var showingEOffice = EOfficeTabRadio.IsChecked == true;
+                GmailChromeFrame.Visibility = showingEOffice ? Visibility.Collapsed : Visibility.Visible;
+                EOfficeChromeFrame.Visibility = showingEOffice ? Visibility.Visible : Visibility.Collapsed;
+
+                if (resizeWindow)
+                {
+                    Width = Math.Clamp(_app.Config.SinglePaneWidth, 360, SystemParameters.VirtualScreenWidth);
+                    _pinService.ClampToVirtualScreen();
+                }
+            }
+        }
+        finally
+        {
+            _applyingLayoutMode = false;
+        }
     }
 
     private void RefreshEOfficeSenderDropdown()
@@ -395,12 +555,14 @@ public partial class MainWindow : Window
         StatusSyncStateText.Text = activeState ?? string.Empty;
     }
 
-    public void ApplyConfigChanges()
+    public void ApplyConfigChanges(bool viewModeChanged = false)
     {
         ApplyLockVisualState();
+        ApplyViewModeLayout(resizeWindow: viewModeChanged);
         ConfigureTimers();
         _pinService.ApplyPinMode(IsDesktopPinnedMode());
         _app.TrayService.UpdateLockState(_app.Config.LockPosition);
+        BuildGmailAccountChips();
         BuildCategoryChips();
         ReloadViewsFromCache();
     }
@@ -436,7 +598,7 @@ public partial class MainWindow : Window
 
     private void SaveBoundsDeferred()
     {
-        if (!IsLoaded) return;
+        if (!IsLoaded || _applyingLayoutMode) return;
         SaveWindowBounds();
     }
 
@@ -503,6 +665,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SeparateCodesToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.SeparateVerificationTab = SeparateCodesToggle.IsChecked == true;
+        _app.ConfigService.SaveConfig(_app.Config);
+        ApplyViewModeLayout(resizeWindow: false);
+        ReloadViewsFromCache();
+    }
+
+    private void SplitModeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _app.Config.SplitViewEnabled = SplitModeToggle.IsChecked == true;
+        ApplyViewModeLayout(resizeWindow: true);
+        _app.ConfigService.SaveConfig(_app.Config);
+        ReloadViewsFromCache();
+    }
+
+    private void GmailCopyCode_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: GmailRowViewModel vm } && !string.IsNullOrWhiteSpace(vm.ExtractedCode))
+        {
+            try
+            {
+                System.Windows.Clipboard.SetText(vm.ExtractedCode);
+                StatusSyncStateText.Text = $"Copied {vm.ExtractedCode}";
+            }
+            catch
+            {
+                StatusSyncStateText.Text = "Clipboard busy";
+            }
+        }
+    }
+
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAllAsync();
     private void LockButton_Click(object sender, RoutedEventArgs e) => ToggleLockPosition();
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
@@ -516,10 +711,13 @@ public partial class MainWindow : Window
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded) return;
-        var isEOffice = EOfficeTabRadio.IsChecked == true;
-        GmailPanel.Visibility = isEOffice ? Visibility.Collapsed : Visibility.Visible;
-        EOfficePanel.Visibility = isEOffice ? Visibility.Visible : Visibility.Collapsed;
+        if (!IsLoaded || _applyingLayoutMode) return;
+        if (!_app.Config.SplitViewEnabled)
+        {
+            var isEOffice = EOfficeTabRadio.IsChecked == true;
+            GmailChromeFrame.Visibility = isEOffice ? Visibility.Collapsed : Visibility.Visible;
+            EOfficeChromeFrame.Visibility = isEOffice ? Visibility.Visible : Visibility.Collapsed;
+        }
         ReloadViewsFromCache();
     }
 

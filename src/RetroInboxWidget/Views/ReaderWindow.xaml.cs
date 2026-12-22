@@ -56,6 +56,12 @@ public partial class ReaderWindow : Window
         TogglePlainTextButton.Visibility = Visibility.Visible;
         PrioritizeSenderButton.Visibility = Visibility.Visible;
         IgnoreSenderButton.Visibility = Visibility.Visible;
+
+        if (!string.IsNullOrWhiteSpace(item.ExtractedCode))
+        {
+            CopyCodeButton.Content = $"Copy code ({item.ExtractedCode})";
+            CopyCodeButton.Visibility = Visibility.Visible;
+        }
     }
 
     private void ConfigureEOfficeHeader(EOfficeItem item)
@@ -201,6 +207,20 @@ public partial class ReaderWindow : Window
     private void OpenInboxButton_Click(object sender, RoutedEventArgs e)
     {
         OpenExternalUrl(EOfficeWebViewService.InboxUrl);
+    }
+
+    private void CopyCodeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_gmailItem is null || string.IsNullOrWhiteSpace(_gmailItem.ExtractedCode)) return;
+        try
+        {
+            System.Windows.Clipboard.SetText(_gmailItem.ExtractedCode);
+            StatusText.Text = $"Copied code {_gmailItem.ExtractedCode}.";
+        }
+        catch
+        {
+            StatusText.Text = "Clipboard busy.";
+        }
     }
 
     private void TogglePlainTextButton_Click(object sender, RoutedEventArgs e)

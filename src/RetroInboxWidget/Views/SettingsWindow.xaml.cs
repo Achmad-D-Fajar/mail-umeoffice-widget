@@ -50,6 +50,8 @@ public partial class SettingsWindow : Window
                 }
             }
 
+            SeparateCodesCheckBox.IsChecked = _app.Config.SeparateVerificationTab;
+            SplitViewCheckBox.IsChecked = _app.Config.SplitViewEnabled;
             LockPositionCheckBox.IsChecked = _app.Config.LockPosition;
             AutoStartCheckBox.IsChecked = _app.Config.AutoStartWithWindows;
             NotificationsCheckBox.IsChecked = _app.Config.NotificationsEnabled;
@@ -111,6 +113,7 @@ public partial class SettingsWindow : Window
             _ = _app.GmailService.DisconnectAccountAsync(row.Account.Key);
             _app.Cache.DeleteGmailAccountItems(row.Account.Key);
             _app.ConfigService.RemovePersonalAccount(_app.Config, row.Account.Key);
+            _mainWindow.BuildGmailAccountChips();
             _mainWindow.ReloadViewsFromCache();
             RefreshAccountLabels();
             StatusText.Text = $"Removed {row.DisplayLabel}.";
@@ -120,6 +123,7 @@ public partial class SettingsWindow : Window
     private void AddPersonalAccount_Click(object sender, RoutedEventArgs e)
     {
         var added = _app.ConfigService.AddPersonalAccount(_app.Config);
+        _mainWindow.BuildGmailAccountChips();
         RefreshAccountLabels();
         StatusText.Text = $"Added {added.DisplayLabel}. Click Connect to sign in (remember to add the email as a Test user in Google Cloud Console).";
     }
@@ -136,6 +140,7 @@ public partial class SettingsWindow : Window
                 account.Email = result.AccountEmail;
                 _app.ConfigService.SaveConfig(_app.Config);
                 _app.Cache.ReplaceGmailAccountItems(account.Key, result.Items);
+                _mainWindow.BuildGmailAccountChips();
                 _mainWindow.ReloadViewsFromCache();
                 StatusText.Text = $"Connected {account.Email} ({result.Items.Count} important emails synced).";
             }
@@ -161,6 +166,7 @@ public partial class SettingsWindow : Window
             acct.Email = string.Empty;
         }
         _app.ConfigService.SaveConfig(_app.Config);
+        _mainWindow.BuildGmailAccountChips();
         _mainWindow.ReloadViewsFromCache();
         RefreshAccountLabels();
         StatusText.Text = $"Disconnected {accountKey} Gmail.";
@@ -212,13 +218,19 @@ public partial class SettingsWindow : Window
             _app.Config.PinMode = pinMode;
         }
 
+        var modeChanged =
+            _app.Config.SplitViewEnabled != (SplitViewCheckBox.IsChecked == true) ||
+            _app.Config.SeparateVerificationTab != (SeparateCodesCheckBox.IsChecked == true);
+
+        _app.Config.SeparateVerificationTab = SeparateCodesCheckBox.IsChecked == true;
+        _app.Config.SplitViewEnabled = SplitViewCheckBox.IsChecked == true;
         _app.Config.LockPosition = LockPositionCheckBox.IsChecked == true;
         _app.Config.AutoStartWithWindows = AutoStartCheckBox.IsChecked == true;
         _app.Config.NotificationsEnabled = NotificationsCheckBox.IsChecked == true;
 
         _app.ConfigService.SaveConfig(_app.Config);
         StartupAndTrayService.SetAutoStart(_app.Config.AutoStartWithWindows);
-        _mainWindow.ApplyConfigChanges();
+        _mainWindow.ApplyConfigChanges(viewModeChanged: modeChanged);
 
         StatusText.Text = "Settings saved.";
         Close();

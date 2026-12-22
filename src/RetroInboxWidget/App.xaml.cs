@@ -44,6 +44,7 @@ public partial class App : System.Windows.Application
         Cache = new CacheRepository(Paths.DatabasePath);
         FilterEngine = new GmailFilterEngine();
         Classifier = new EOfficeClassifier();
+        Cache.ReclassifyCachedGmail(Filters, FilterEngine);
         GmailService = new GmailApiService(Paths, FilterEngine);
         EOfficeService = new EOfficeWebViewService(Paths, Classifier);
 
@@ -74,6 +75,7 @@ public partial class App : System.Windows.Application
     {
         Filters = ConfigService.LoadFilters();
         Cache.ReclassifyAllEOffice(Filters, Classifier);
+        Cache.ReclassifyCachedGmail(Filters, FilterEngine);
     }
 
     public void ExitCleanly()

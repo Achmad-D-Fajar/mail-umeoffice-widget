@@ -207,6 +207,14 @@
                                         </ComboBox>
                                     </Grid>
 
+                                    <CheckBox x:Name="SeparateCodesCheckBox"
+                                              Style="{StaticResource RetroCheckBox}"
+                                              Content="Separate verification and confirmation codes into Codes tab"
+                                              Margin="0,0,0,6" />
+                                    <CheckBox x:Name="SplitViewCheckBox"
+                                              Style="{StaticResource RetroCheckBox}"
+                                              Content="Split screen mode (Gmail and E-Office side by side)"
+                                              Margin="0,0,0,6" />
                                     <CheckBox x:Name="LockPositionCheckBox"
                                               Style="{StaticResource RetroCheckBox}"
                                               Content="Lock widget position and size"

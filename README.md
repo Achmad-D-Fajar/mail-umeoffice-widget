@@ -2,8 +2,8 @@
 
 A lightweight, warm classic Windows 95/98 desktop widget for **Windows 11** built with **C# (.NET 8 WPF + built-in Edge WebView2)**. It pins neatly to your desktop (survives `Win+D`) and brings together:
 
-1. **Multiple Gmail accounts** (for example, a UM campus account and a personal account) in one unified **Unread** / **Read** feed with source badges, smart importance filtering, two-way read/unread sync, and an in-widget message reader with an **Open in browser** button.
-2. **UM E-Office (`eofficev2.um.ac.id/inbox_mahasiswa`)** on its own dedicated tab using Windows' built-in Edge WebView2 session (no password stored by the app). Caches the latest ~200 letters locally in SQLite with instant offline search, sender dropdown, local read/unread tracking, smart category chips (`Events & Undangan`, `Magang & Beasiswa`, `Pelatihan & Lomba`, `Akademik`, `FT`), **Load older**, and built-in PDF preview.
+- **Multiple Gmail accounts** (for example, a UM campus account and a personal account) in one unified **Unread** / **Read** feed with receiving-email badges, account filter chips, smart importance filtering, a dedicated **Codes** tab for verification/OTP emails (toggleable between separate or combined), two-way read/unread sync, and an in-widget message reader with an **Open in browser** button.
+- **UM E-Office (`eofficev2.um.ac.id/inbox_mahasiswa`)** on its own dedicated tab (or side-by-side in **Split view** mode) using Windows' built-in Edge WebView2 session (no password stored by the app). Caches the latest ~200 letters locally in SQLite with instant offline search, sender dropdown, local read/unread tracking, smart category chips (`Events & Undangan`, `Magang & Beasiswa`, `Pelatihan & Lomba`, `Akademik`, `FT`), **Load older**, and built-in PDF preview.
 
 ## Features
 

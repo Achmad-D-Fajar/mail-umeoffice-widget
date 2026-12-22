@@ -14,6 +14,9 @@ public sealed class GmailRowViewModel
     public string Snippet => Item.Snippet;
     public string TimeLabel => FormatRelativeTime(Item.ReceivedAtUtc);
     public bool IsUnread => Item.IsUnread;
+    public bool IsVerification => Item.IsVerification;
+    public string ExtractedCode => Item.ExtractedCode;
+    public bool HasExtractedCode => !string.IsNullOrWhiteSpace(Item.ExtractedCode);
     public FontWeight SubjectWeight => Item.IsUnread ? FontWeights.SemiBold : FontWeights.Normal;
     public string ToggleReadTooltip => Item.IsUnread ? "Mark read" : "Mark unread";
     public string ToggleReadLabel => Item.IsUnread ? "Read" : "Unread";

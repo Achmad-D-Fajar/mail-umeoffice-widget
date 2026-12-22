@@ -1,0 +1,102 @@
+<Window x:Class="Inbox.Views.EOfficeLoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Sign in to E-Office UM"
+        Width="960"
+        Height="700"
+        MinWidth="640"
+        MinHeight="480"
+        WindowStyle="None"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="{DynamicResource UiFontFamily}"
+        Foreground="{DynamicResource InkPrimaryBrush}"
+        Background="{DynamicResource ChromeBrush}">
+
+    <Border BorderThickness="1" BorderBrush="{DynamicResource BevelOuterDarkBrush}">
+        <Border BorderThickness="1,1,0,0" BorderBrush="{DynamicResource BevelLightBrush}">
+            <Border BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BevelDarkBrush}" Padding="3">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="28" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="24" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Title bar -->
+                    <Border Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Cursor="SizeAll">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="{DynamicResource TitleBarStartColor}" Offset="0" />
+                                <GradientStop Color="{DynamicResource TitleBarEndColor}" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid Margin="8,0,4,0">
+                            <TextBlock Text="Sign in to E-Office UM"
+                                       Foreground="{DynamicResource TitleBarTextBrush}"
+                                       FontWeight="SemiBold"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                            <Button Style="{StaticResource TitleBarIconButton}"
+                                    HorizontalAlignment="Right"
+                                    ToolTip="Close"
+                                    Click="CloseButton_Click">
+                                <Path Data="{StaticResource IconCloseGeo}"
+                                      Stroke="{DynamicResource InkPrimaryBrush}"
+                                      StrokeThickness="1.5"
+                                      Width="10" Height="10"
+                                      Stretch="Uniform" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Instruction banner -->
+                    <Border Grid.Row="1"
+                            Margin="0,3,0,3"
+                            Padding="10,6"
+                            Background="{DynamicResource WarningSurfaceBrush}"
+                            BorderBrush="{DynamicResource WarningBorderBrush}"
+                            BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Sign in with your UM SSO account directly on the campus portal. This window closes automatically once your inbox table appears. No password is stored by the widget."
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource RetroButton}"
+                                    Margin="10,0,0,0"
+                                    Content="Reload"
+                                    Click="ReloadButton_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- WebView2 host -->
+                    <Border Grid.Row="2" Style="{StaticResource RetroSunkenSurface}">
+                        <wv2:WebView2 x:Name="LoginWebView" />
+                    </Border>
+
+                    <!-- Status bar -->
+                    <Border Grid.Row="3"
+                            Margin="0,3,0,0"
+                            Padding="6,2"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource BevelDarkBrush}"
+                            BorderThickness="1,1,0,0">
+                        <TextBlock x:Name="StatusText"
+                                   Text="Opening eofficev2.um.ac.id/inbox_mahasiswa"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource InkMutedBrush}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
+    </Border>
+</Window>

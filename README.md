@@ -1,4 +1,4 @@
-# Retro Inbox Widget
+# Inbox
 
 A lightweight, warm classic Windows 95/98 desktop widget for **Windows 11** built with **C# (.NET 8 WPF + built-in Edge WebView2)**. It pins neatly to your desktop (survives `Win+D`) and brings together:
 
@@ -7,7 +7,7 @@ A lightweight, warm classic Windows 95/98 desktop widget for **Windows 11** buil
 
 ## Features
 
-- **Classic warm Windows 95/98 design** — editable JSON themes (`warm-win95`, `classic-win95`, `amber-crt`) with live hot-reload.
+- **Classic warm Windows 95/98 design** — editable JSON themes (`warm-win95`, `classic-win95`, `amber-crt`, `throwback-ryb-aero`, `throwback-ryb-contrast`) with live hot-reload.
 - **Desktop pinned** — stays on the desktop layer behind normal windows even when you press `Win+D`.
 - **System tray + auto-start** — lock/unlock position & resize, refresh manually, toggle Windows auto-start.
 - **Quiet Windows toast notifications** — alerts for new important unread Gmail messages and new E-Office letters matching your event/opportunity categories.
@@ -21,12 +21,12 @@ A lightweight, warm classic Windows 95/98 desktop widget for **Windows 11** buil
 Requires the **.NET 8 SDK** and Windows 10/11 (Edge WebView2 is pre-installed on Windows 11).
 
 ```powershell
-dotnet build RetroInboxWidget.sln --configuration Release
-dotnet test RetroInboxWidget.sln
+dotnet build Inbox.sln --configuration Release
+dotnet test Inbox.sln
 .\scripts\create-shortcut.ps1
 ```
 
-That creates a **Retro Inbox** shortcut on your Desktop and Start Menu (you can also recreate the desktop shortcut from **Settings**).
+That creates a **Inbox** shortcut on your Desktop and Start Menu (you can also recreate the desktop shortcut from **Settings**).
 
 > **Tip:** The title bar **`_` button** hides the widget to the system tray so it keeps syncing; the **`×` button** (or **Exit widget** in Settings / tray menu) closes it completely.
 
@@ -34,7 +34,7 @@ That creates a **Retro Inbox** shortcut on your Desktop and Start Menu (you can 
 
 The widget uses the official free Gmail API (`gmail.modify` scope, no deletions):
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a free project (e.g., `RetroInboxWidget`).
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a free project (e.g., `Inbox`).
 2. Go to **APIs & Services -> Library**, search **Gmail API**, and click **Enable**.
 3. Go to **APIs & Services -> OAuth consent screen**:
    - Choose **External** (or Internal if only using Workspace).
@@ -43,7 +43,7 @@ The widget uses the official free Gmail API (`gmail.modify` scope, no deletions)
    - Application type: **Desktop app**.
    - Download the JSON file, rename it to `credentials.json`, and place it in:
      ```
-     %LocalAppData%\RetroInboxWidget\credentials.json
+     %LocalAppData%\Inbox\credentials.json
      ```
 5. Open the widget -> **Settings** -> click **Connect** for **Campus Email** and **Personal Email 1**. Need more personal addresses? Click **Add personal email** to add `Personal Email 2`, `Personal Email 3`, and so on (remember to add each address to **Test users** first). Each inbox badge shows the receiving email address.
 
@@ -57,9 +57,9 @@ The widget uses the official free Gmail API (`gmail.modify` scope, no deletions)
 
 ## Customization (No Recompiling Needed)
 
-All runtime config files live in `%LocalAppData%\RetroInboxWidget\`:
+All runtime config files live in `%LocalAppData%\Inbox\`:
 
-- **`themes/warm-win95.json`** (plus `classic-win95.json` and `amber-crt.json`) — edit any hex color or font family; changes reload live.
+- **`themes/warm-win95.json`** (plus `classic-win95.json`, `amber-crt.json`, `throwback-ryb-aero.json`, and `throwback-ryb-contrast.json`) — edit any hex color or font family; changes reload live.
 - **`filters.json`** — edit:
   - `AlwaysImportantSenders` / `AlwaysIgnoreSenders`
   - `Campus` and `Personal` domain & keyword include/exclude rules
@@ -70,7 +70,7 @@ All runtime config files live in `%LocalAppData%\RetroInboxWidget\`:
 ## Privacy & Security
 
 - Your UM SSO password is never requested or stored by the widget.
-- Gmail OAuth refresh tokens are encrypted at rest with Windows DPAPI under `%LocalAppData%\RetroInboxWidget\tokens\`.
+- Gmail OAuth refresh tokens are encrypted at rest with Windows DPAPI under `%LocalAppData%\Inbox\tokens\`.
 - Local cache (`cache.db`), config, and browser profile (`WebView2Profile/`) stay outside this repository.
 
 ## License

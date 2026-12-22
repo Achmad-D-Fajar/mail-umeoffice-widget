@@ -32,6 +32,7 @@ public static partial class ReaderHtmlTemplate
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta name="description" content="Retro Inbox Widget message reader view" />
               <title>{{WebUtility.HtmlEncode(item.Subject)}}</title>
               <style>
             {{css}}
@@ -64,9 +65,19 @@ public static partial class ReaderHtmlTemplate
               --color-muted: {{theme.InkMuted}};
               --color-rule: {{theme.Rule}};
               --color-accent: {{theme.Accent}};
+              --color-selection: {{theme.SelectionBg}};
               --color-focus: {{theme.FocusRing}};
               --font-ui: "{{uiFont}}", system-ui, sans-serif;
               --font-mono: "{{monoFont}}", ui-monospace, monospace;
+            }
+
+            ::selection {
+              background: var(--color-selection);
+              color: var(--color-ink);
+            }
+
+            html {
+              scrollbar-color: var(--color-muted) var(--color-surface-alt);
             }
 
             html,
@@ -112,6 +123,11 @@ public static partial class ReaderHtmlTemplate
             .mail-content button:focus-visible {
               outline: 2px dotted var(--color-focus);
               outline-offset: 2px;
+            }
+
+            .mail-content a:active,
+            .mail-content button:active {
+              opacity: 0.72;
             }
 
             .plain-body {

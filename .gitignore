@@ -1,0 +1,27 @@
+# Build outputs
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.log
+publish/
+
+# Local secrets & runtime state (never commit)
+credentials.json
+client_secret*.json
+tokens/
+WebView2Profile/
+*.bin
+*.db
+*.db-shm
+*.db-wal
+config.local.json
+filters.local.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

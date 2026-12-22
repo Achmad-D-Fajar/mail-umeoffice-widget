@@ -1,0 +1,250 @@
+<Window x:Class="RetroInboxWidget.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings and accounts"
+        Width="520"
+        Height="620"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ChromeBrush}">
+
+    <Border BorderThickness="1" BorderBrush="{DynamicResource BevelOuterDarkBrush}">
+        <Border BorderThickness="1,1,0,0" BorderBrush="{DynamicResource BevelLightBrush}">
+            <Border BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BevelDarkBrush}" Padding="3">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="28" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Title bar -->
+                    <Border Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Cursor="SizeAll">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="{DynamicResource TitleBarStartColor}" Offset="0" />
+                                <GradientStop Color="{DynamicResource TitleBarEndColor}" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid Margin="8,0,4,0">
+                            <TextBlock Text="Settings and accounts"
+                                       Foreground="{DynamicResource TitleBarTextBrush}"
+                                       FontWeight="SemiBold"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                            <Button Style="{StaticResource TitleBarIconButton}"
+                                    HorizontalAlignment="Right"
+                                    ToolTip="Close"
+                                    Click="CloseButton_Click">
+                                <Path Data="{StaticResource IconCloseGeo}"
+                                      Stroke="{DynamicResource InkPrimaryBrush}"
+                                      StrokeThickness="1.5"
+                                      Width="10" Height="10"
+                                      Stretch="Uniform" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10">
+                        <StackPanel>
+                            <!-- Accounts section -->
+                            <TextBlock Text="Accounts" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,6" />
+                            <Border Style="{StaticResource RetroSunkenSurface}" Padding="10" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock x:Name="CredentialsStatusText"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,8" />
+                                    <WrapPanel Margin="0,0,0,10">
+                                        <Button Style="{StaticResource RetroButton}"
+                                                Content="Open config folder"
+                                                Margin="0,0,6,4"
+                                                Click="OpenConfigFolder_Click" />
+                                        <Button Style="{StaticResource RetroButton}"
+                                                Content="Open README setup guide"
+                                                Margin="0,0,0,4"
+                                                Click="OpenReadme_Click" />
+                                    </WrapPanel>
+
+                                    <Border Height="1" Background="{DynamicResource RuleBrush}" Margin="0,0,0,10" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Campus Gmail" FontWeight="SemiBold" FontSize="12" />
+                                            <TextBlock x:Name="CampusStatusText" FontSize="11" Foreground="{DynamicResource InkMutedBrush}" />
+                                        </StackPanel>
+                                        <Button x:Name="CampusConnectButton"
+                                                Grid.Column="1"
+                                                Style="{StaticResource RetroPrimaryButton}"
+                                                Content="Connect"
+                                                Margin="6,0,4,0"
+                                                Click="CampusConnect_Click" />
+                                        <Button x:Name="CampusDisconnectButton"
+                                                Grid.Column="2"
+                                                Style="{StaticResource RetroButton}"
+                                                Content="Disconnect"
+                                                Click="CampusDisconnect_Click" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Personal Gmail" FontWeight="SemiBold" FontSize="12" />
+                                            <TextBlock x:Name="PersonalStatusText" FontSize="11" Foreground="{DynamicResource InkMutedBrush}" />
+                                        </StackPanel>
+                                        <Button x:Name="PersonalConnectButton"
+                                                Grid.Column="1"
+                                                Style="{StaticResource RetroPrimaryButton}"
+                                                Content="Connect"
+                                                Margin="6,0,4,0"
+                                                Click="PersonalConnect_Click" />
+                                        <Button x:Name="PersonalDisconnectButton"
+                                                Grid.Column="2"
+                                                Style="{StaticResource RetroButton}"
+                                                Content="Disconnect"
+                                                Click="PersonalDisconnect_Click" />
+                                    </Grid>
+
+                                    <Border Height="1" Background="{DynamicResource RuleBrush}" Margin="0,4,0,10" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="E-Office UM portal" FontWeight="SemiBold" FontSize="12" />
+                                            <TextBlock Text="Uses local Edge WebView2 session (no password stored)."
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource InkMutedBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource RetroPrimaryButton}"
+                                                Content="Sign in"
+                                                Margin="6,0,4,0"
+                                                Click="EOfficeSignIn_Click" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource RetroButton}"
+                                                Content="Clear"
+                                                Click="EOfficeClear_Click" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Appearance section -->
+                            <TextBlock Text="Appearance" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource RetroSunkenSurface}" Padding="10" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Theme preset (edit JSON files for live updates)"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource InkMutedBrush}"
+                                               Margin="0,0,0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="ThemeComboBox"
+                                                  Style="{StaticResource RetroComboBox}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  SelectedValuePath="Name"
+                                                  SelectionChanged="ThemeComboBox_SelectionChanged" />
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource RetroButton}"
+                                                Content="Open themes"
+                                                Margin="8,0,0,0"
+                                                Click="OpenThemesFolder_Click" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Behavior section -->
+                            <TextBlock Text="Behavior" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <Border Style="{StaticResource RetroSunkenSurface}" Padding="10" Margin="0,0,0,6">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Gmail refresh interval (minutes)" FontSize="12" VerticalAlignment="Center" />
+                                        <TextBox x:Name="GmailRefreshBox" Grid.Column="1" Style="{StaticResource RetroTextBox}" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="E-Office refresh interval (minutes)" FontSize="12" VerticalAlignment="Center" />
+                                        <TextBox x:Name="EOfficeRefreshBox" Grid.Column="1" Style="{StaticResource RetroTextBox}" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="170" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Desktop pin mode" FontSize="12" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="PinModeComboBox" Grid.Column="1" Style="{StaticResource RetroComboBox}">
+                                            <ComboBoxItem Content="Desktop pinned (Win+D)" Tag="DesktopPinned" />
+                                            <ComboBoxItem Content="Normal floating window" Tag="NormalFloating" />
+                                        </ComboBox>
+                                    </Grid>
+
+                                    <CheckBox x:Name="LockPositionCheckBox"
+                                              Style="{StaticResource RetroCheckBox}"
+                                              Content="Lock widget position and size"
+                                              Margin="0,0,0,6" />
+                                    <CheckBox x:Name="AutoStartCheckBox"
+                                              Style="{StaticResource RetroCheckBox}"
+                                              Content="Start automatically with Windows"
+                                              Margin="0,0,0,6" />
+                                    <CheckBox x:Name="NotificationsCheckBox"
+                                              Style="{StaticResource RetroCheckBox}"
+                                              Content="Show Windows toast notifications for new important items"
+                                              Margin="0,0,0,8" />
+
+                                    <Button Style="{StaticResource RetroButton}"
+                                            Content="Send test notification"
+                                            HorizontalAlignment="Left"
+                                            Click="TestToast_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="StatusText"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource InkMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="2,4,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Footer buttons -->
+                    <Border Grid.Row="2" Padding="10,6" Background="{DynamicResource ChromeBrush}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource RetroPrimaryButton}"
+                                    Content="Save changes"
+                                    Margin="0,0,6,0"
+                                    Click="SaveButton_Click" />
+                            <Button Style="{StaticResource RetroButton}"
+                                    Content="Close"
+                                    Click="CloseButton_Click" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
+    </Border>
+</Window>

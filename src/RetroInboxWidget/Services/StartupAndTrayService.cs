@@ -104,6 +104,44 @@ public sealed class StartupAndTrayService : IDisposable
         }
     }
 
+    public static bool CreateDesktopShortcut(out string shortcutPath, out string error)
+    {
+        shortcutPath = string.Empty;
+        error = string.Empty;
+        try
+        {
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath))
+            {
+                error = "Could not determine executable path.";
+                return false;
+            }
+
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is null)
+            {
+                error = "Windows Script Host is unavailable.";
+                return false;
+            }
+
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            var desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            shortcutPath = System.IO.Path.Combine(desktopDir, "Retro Inbox.lnk");
+            var shortcut = shell.CreateShortcut(shortcutPath);
+            shortcut.TargetPath = exePath;
+            shortcut.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? string.Empty;
+            shortcut.IconLocation = $"{exePath},0";
+            shortcut.Description = "Retro Inbox Widget (Gmail + UM E-Office)";
+            shortcut.Save();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
     private static Icon CreateWarmEnvelopeIcon()
     {
         using var bmp = new Bitmap(32, 32);

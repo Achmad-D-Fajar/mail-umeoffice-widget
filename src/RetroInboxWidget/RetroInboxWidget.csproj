@@ -10,6 +10,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>RetroInboxWidget</RootNamespace>
     <AssemblyName>RetroInboxWidget</AssemblyName>
+    <ApplicationIcon>Assets\retro-inbox.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

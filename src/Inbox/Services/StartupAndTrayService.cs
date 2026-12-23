@@ -25,7 +25,17 @@ public sealed class StartupAndTrayService : IDisposable
     {
         if (_notifyIcon is not null) return;
 
-        _generatedIcon = CreateWarmEnvelopeIcon();
+        try
+        {
+            var streamInfo = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/inbox.ico"));
+            if (streamInfo is not null)
+            {
+                using var s = streamInfo.Stream;
+                _generatedIcon = new Icon(s);
+            }
+        }
+        catch { }
+        _generatedIcon ??= CreateWarmEnvelopeIcon();
 
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add("Show Widget", null, (_, _) => ShowRequested?.Invoke());

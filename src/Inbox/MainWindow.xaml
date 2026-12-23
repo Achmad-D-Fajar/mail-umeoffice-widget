@@ -100,17 +100,27 @@
                                           Width="11" Height="11"
                                           Stretch="Uniform" />
                                 </Button>
-                                <Button x:Name="LockButton"
-                                        Style="{StaticResource TitleBarIconButton}"
-                                        ToolTip="Lock position"
-                                        Click="LockButton_Click">
+                                <ToggleButton x:Name="PinToggle"
+                                              Style="{StaticResource TitleBarToggleButton}"
+                                              ToolTip="Pin widget to desktop (survives Win+D)"
+                                              Click="PinToggle_Click">
+                                    <Path Data="{StaticResource IconPinGeo}"
+                                          Stroke="{DynamicResource InkPrimaryBrush}"
+                                          StrokeThickness="1.3"
+                                          Width="11" Height="11"
+                                          Stretch="Uniform" />
+                                </ToggleButton>
+                                <ToggleButton x:Name="LockButton"
+                                              Style="{StaticResource TitleBarToggleButton}"
+                                              ToolTip="Lock position and size"
+                                              Click="LockButton_Click">
                                     <Path x:Name="LockIconPath"
                                           Data="{StaticResource IconUnlockGeo}"
                                           Stroke="{DynamicResource InkPrimaryBrush}"
                                           StrokeThickness="1.35"
                                           Width="11" Height="11"
                                           Stretch="Uniform" />
-                                </Button>
+                                </ToggleButton>
                                 <Button Style="{StaticResource TitleBarIconButton}"
                                         ToolTip="Settings and accounts"
                                         Click="SettingsButton_Click">

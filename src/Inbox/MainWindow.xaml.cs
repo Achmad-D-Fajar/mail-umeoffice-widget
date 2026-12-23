@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private int _eOfficeLastPageLoaded;
     private bool _suppressEOfficeFilter;
     private bool _applyingLayoutMode;
+    private bool _allowClose;
     private bool _gmailSyncRunning;
     private bool _eOfficeSyncRunning;
     private DateTime? _lastGmailSync;
@@ -81,12 +82,17 @@ public partial class MainWindow : Window
         await RefreshAllAsync();
     }
 
+    public void AllowCloseForExit() => _allowClose = true;
+
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Hide to tray instead of killing the widget unless Exit was requested.
-        e.Cancel = true;
-        SaveWindowBounds();
-        Hide();
+        if (!_allowClose)
+        {
+            // Hide to tray instead of killing the widget unless Exit or session end was requested.
+            e.Cancel = true;
+            SaveWindowBounds();
+            Hide();
+        }
     }
 
     private bool IsDesktopPinnedMode() =>
@@ -579,14 +585,26 @@ public partial class MainWindow : Window
     private void ApplyLockVisualState()
     {
         var locked = _app.Config.LockPosition;
+        var pinned = IsDesktopPinnedMode();
         ResizeMode = locked ? ResizeMode.NoResize : ResizeMode.CanResizeWithGrip;
         if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome)
         {
             chrome.ResizeBorderThickness = locked ? new Thickness(0) : new Thickness(5);
         }
         TitleBarBorder.Cursor = locked ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
-        LockButton.ToolTip = locked ? "Unlock position" : "Lock position";
+        PinToggle.IsChecked = pinned;
+        LockButton.IsChecked = locked;
+        LockButton.ToolTip = locked ? "Unlock position and size" : "Lock position and size";
         LockIconPath.Data = (Geometry)FindResource(locked ? "IconLockGeo" : "IconUnlockGeo");
+    }
+
+    private void PinToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var nextPinned = !IsDesktopPinnedMode();
+        _app.Config.PinMode = nextPinned ? "DesktopPinned" : "NormalFloating";
+        _app.ConfigService.SaveConfig(_app.Config);
+        _pinService.ApplyPinMode(nextPinned);
+        ApplyLockVisualState();
     }
 
     public void SaveWindowBounds()

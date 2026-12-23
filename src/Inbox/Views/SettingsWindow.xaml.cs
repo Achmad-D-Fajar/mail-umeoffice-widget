@@ -19,6 +19,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _app = app;
         _mainWindow = mainWindow;
+        SourceInitialized += (_, _) => DesktopPinService.ApplyDwmRetroFrame(this);
         LoadState();
     }
 

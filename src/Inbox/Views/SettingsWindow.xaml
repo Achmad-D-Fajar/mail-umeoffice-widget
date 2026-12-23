@@ -271,7 +271,7 @@
                                         Margin="0,0,6,0"
                                         Click="SaveButton_Click" />
                                 <Button Style="{StaticResource RetroButton}"
-                                        Content="Close"
+                                        Content="Cancel"
                                         Click="CloseButton_Click" />
                             </StackPanel>
                         </DockPanel>
